@@ -3,9 +3,12 @@
 import { useState, useTransition } from 'react'
 
 import { useApi } from '@/lib/api/client'
+import { getModelsForBrand, getYearsForModel } from '@/lib/catalog/vehicles'
 import { normalizePlate } from '@tpc/lib/formatters'
 import type { CreateCarBody, MotorType } from '@tpc/lib/validators'
 import { Button, Card, cn } from '@tpc/ui'
+
+import { TpcDropdown } from './TpcDropdown'
 
 const BRANDS: Array<{
   name: string
@@ -116,26 +119,13 @@ export const AddCarWizard = ({ onClose, onSuccess }: AddCarWizardProps) => {
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-3 border-b border-tpc-border px-5 py-4">
-        <button
-          type="button"
-          onClick={back}
-          aria-label={step === 1 ? 'Fechar' : 'Voltar'}
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-tpc-text transition hover:bg-tpc-elevated"
-        >
-          {step === 1 ? (
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          ) : (
+        {step > 1 ? (
+          <button
+            type="button"
+            onClick={back}
+            aria-label="Voltar"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-tpc-text transition hover:bg-tpc-elevated"
+          >
             <svg
               width="20"
               height="20"
@@ -145,11 +135,14 @@ export const AddCarWizard = ({ onClose, onSuccess }: AddCarWizardProps) => {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden
             >
               <path d="M15 18l-6-6 6-6" />
             </svg>
-          )}
-        </button>
+          </button>
+        ) : (
+          <span className="h-8 w-8 shrink-0" aria-hidden />
+        )}
         <div className="flex flex-1 gap-1">
           {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
             <span
@@ -168,6 +161,26 @@ export const AddCarWizard = ({ onClose, onSuccess }: AddCarWizardProps) => {
         <div className="min-w-[32px] text-right font-mono text-[10px] tracking-[0.1em] text-tpc-text-tertiary">
           {step}/{TOTAL_STEPS}
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-tpc-text-secondary transition hover:bg-tpc-elevated hover:text-tpc-text"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
       </header>
 
       <main className="tpc-scroll flex flex-1 flex-col gap-4 overflow-y-auto px-5 pb-12 pt-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-48px),transparent)]">
@@ -260,7 +273,12 @@ function BrandStep({ draft, setDraft }: StepProps) {
               key={b.slug}
               type="button"
               onClick={() => {
-                setDraft((d) => ({ ...d, brand: b.name }))
+                setDraft((d) => ({
+                  ...d,
+                  brand: b.name,
+                  model: d.brand === b.name ? d.model : undefined,
+                  year: d.brand === b.name ? d.year : undefined,
+                }))
                 setOther('')
               }}
               className={cn(
@@ -297,30 +315,91 @@ function BrandStep({ draft, setDraft }: StepProps) {
   )
 }
 
+const OTHER_OPTION = '__other__'
+
 function ModelStep({ draft, setDraft }: StepProps) {
+  const catalogModels = getModelsForBrand(draft.brand)
+  const isCatalogModel = catalogModels.some((m) => m.name === draft.model)
+  const [customMode, setCustomMode] = useState(
+    catalogModels.length === 0 || (Boolean(draft.model) && !isCatalogModel),
+  )
+
+  const selectValue = customMode
+    ? OTHER_OPTION
+    : isCatalogModel
+      ? (draft.model ?? '')
+      : ''
+
   return (
     <>
       <div className="tpc-eyebrow">Modelo</div>
       <h1 className="text-[26px] font-bold leading-tight tracking-tight md:text-[28px]">
-        Qual o modelo?
+        Qual o modelo{draft.brand ? ` da ${draft.brand}` : ''}?
       </h1>
       <p className="text-sm text-tpc-text-secondary">
-        Ex: M340i, Golf GTI, Civic Si, A4 Avant.
+        {catalogModels.length > 0
+          ? 'Seleciona na lista ou escolhe "Outro modelo" pra digitar.'
+          : 'Ex: M340i, Golf GTI, Civic Si, A4 Avant.'}
       </p>
 
-      <input
-        type="text"
-        value={draft.model ?? ''}
-        onChange={(e) => setDraft((d) => ({ ...d, model: e.target.value }))}
-        placeholder="Modelo"
-        autoFocus
-        className="rounded-xl border border-tpc-border bg-tpc-surface px-4 py-3 text-base text-tpc-text outline-none placeholder:text-tpc-text-tertiary focus:border-tpc-red focus:ring-2 focus:ring-tpc-red/30"
-      />
+      {catalogModels.length > 0 && (
+        <TpcDropdown
+          ariaLabel="Selecionar modelo do carro"
+          placeholder="Escolha o modelo…"
+          value={selectValue}
+          searchable
+          searchPlaceholder="Buscar modelo…"
+          options={[
+            ...catalogModels.map((m) => ({ value: m.name, label: m.name })),
+            { value: OTHER_OPTION, label: 'Outro modelo (digitar)…', accent: true },
+          ]}
+          onChange={(val) => {
+            if (val === OTHER_OPTION) {
+              setCustomMode(true)
+              setDraft((d) => ({ ...d, model: '', year: undefined }))
+              return
+            }
+            setCustomMode(false)
+            const spec = catalogModels.find((m) => m.name === val)
+            setDraft((d) => ({
+              ...d,
+              model: val,
+              year: undefined,
+              motorType: d.motorType ?? spec?.defaultMotor,
+            }))
+          }}
+        />
+      )}
+
+      {(customMode || catalogModels.length === 0) && (
+        <input
+          type="text"
+          aria-label="Digitar modelo do carro"
+          value={draft.model ?? ''}
+          onChange={(e) => setDraft((d) => ({ ...d, model: e.target.value }))}
+          placeholder="Digite o modelo (ex: Golf GTI)"
+          autoFocus
+          className="rounded-xl border border-tpc-border bg-tpc-surface px-4 py-3 text-base text-tpc-text outline-none placeholder:text-tpc-text-tertiary focus:border-tpc-red focus:ring-2 focus:ring-tpc-red/30"
+        />
+      )}
     </>
   )
 }
 
 function YearStep({ draft, setDraft }: StepProps) {
+  const maxYear = currentYear + 1
+  const availableYears = getYearsForModel(draft.brand, draft.model, maxYear)
+  const isListedYear = Boolean(draft.year && availableYears.includes(draft.year))
+  const [customYear, setCustomYear] = useState(
+    Boolean(draft.year) && !isListedYear,
+  )
+
+  const selectValue = customYear
+    ? OTHER_OPTION
+    : isListedYear && draft.year
+      ? String(draft.year)
+      : ''
+
   return (
     <>
       <div className="tpc-eyebrow">Ano</div>
@@ -328,23 +407,51 @@ function YearStep({ draft, setDraft }: StepProps) {
         Qual o ano?
       </h1>
       <p className="text-sm text-tpc-text-secondary">
-        Ano modelo, entre 1980 e {currentYear + 1}.
+        {draft.model
+          ? `Anos disponíveis para ${draft.brand ? `${draft.brand} ` : ''}${draft.model}.`
+          : `Ano modelo, entre 1980 e ${maxYear}.`}
       </p>
 
-      <input
-        type="number"
-        inputMode="numeric"
-        min={1980}
-        max={currentYear + 1}
-        value={draft.year ?? ''}
-        onChange={(e) => {
-          const n = parseInt(e.target.value, 10)
+      <TpcDropdown
+        ariaLabel="Selecionar ano do carro"
+        placeholder="Escolha o ano…"
+        value={selectValue}
+        searchable
+        searchPlaceholder="Buscar ano (ex: 2022)…"
+        numeric
+        options={[
+          ...availableYears.map((y) => ({ value: String(y), label: String(y) })),
+          { value: OTHER_OPTION, label: 'Outro ano (digitar)…', accent: true },
+        ]}
+        onChange={(val) => {
+          if (val === OTHER_OPTION) {
+            setCustomYear(true)
+            setDraft((d) => ({ ...d, year: undefined }))
+            return
+          }
+          setCustomYear(false)
+          const n = parseInt(val, 10)
           setDraft((d) => ({ ...d, year: Number.isFinite(n) ? n : undefined }))
         }}
-        placeholder={String(currentYear)}
-        autoFocus
-        className="tpc-num rounded-xl border border-tpc-border bg-tpc-surface px-4 py-3 text-2xl outline-none focus:border-tpc-red focus:ring-2 focus:ring-tpc-red/30"
       />
+
+      {customYear && (
+        <input
+          type="number"
+          aria-label="Digitar ano do carro"
+          inputMode="numeric"
+          min={1980}
+          max={maxYear}
+          value={draft.year ?? ''}
+          onChange={(e) => {
+            const n = parseInt(e.target.value, 10)
+            setDraft((d) => ({ ...d, year: Number.isFinite(n) ? n : undefined }))
+          }}
+          placeholder={String(currentYear)}
+          autoFocus
+          className="tpc-num rounded-xl border border-tpc-border bg-tpc-surface px-4 py-3 text-2xl outline-none focus:border-tpc-red focus:ring-2 focus:ring-tpc-red/30"
+        />
+      )}
     </>
   )
 }

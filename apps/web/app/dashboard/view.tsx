@@ -113,9 +113,14 @@ export const DashboardView = ({
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <div>
-            <SecHeading className="px-0 pb-2 pt-0">Atalhos</SecHeading>
-            <div className="grid grid-cols-2 gap-2.5">
+          <div className="flex flex-col">
+            <SecHeading
+              className="px-0 pb-2 pt-0"
+              action={<span className="inline-flex min-h-6" aria-hidden />}
+            >
+              Atalhos
+            </SecHeading>
+            <div className="grid flex-1 grid-cols-2 gap-2.5">
               <ShortcutCard
                 href="/pontos/comprar"
                 icon="bolt"
@@ -148,9 +153,9 @@ export const DashboardView = ({
             </div>
           </div>
 
-          <div>
+          <div className="flex flex-col">
             <SecHeading
-              className="px-0 pb-2 pt-0"
+              className="min-h-8 px-0 pb-2 pt-0"
               action={
                 <Link
                   href="/historico"
@@ -162,11 +167,13 @@ export const DashboardView = ({
             >
               Última atividade
             </SecHeading>
-            <Card className="overflow-hidden p-0">
+            <Card className="flex flex-1 flex-col overflow-hidden p-0">
               {atividade.length === 0 ? (
-                <p className="p-5 text-sm text-tpc-text-tertiary">
-                  Nenhuma atividade ainda. Tua próxima compra de pontos aparece aqui.
-                </p>
+                <div className="flex flex-1 items-center justify-center p-6 text-center">
+                  <p className="max-w-xs text-sm leading-relaxed text-tpc-text-tertiary">
+                    Nenhuma atividade ainda. Tua próxima compra de pontos aparece aqui.
+                  </p>
+                </div>
               ) : (
                 atividade.map((item, i) => (
                   <ActivityRow

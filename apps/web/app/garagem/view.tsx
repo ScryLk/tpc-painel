@@ -212,16 +212,7 @@ const GarageCarRow = ({
           : 'hover:border-tpc-border-strong',
       )}
     >
-      <div className="flex items-center gap-4 p-3.5">
-        <div className="relative h-[75px] w-[130px] flex-shrink-0">
-          <img
-            src="/sprites/car-neon.webp"
-            alt=""
-            aria-hidden
-            className="absolute inset-0 h-full w-full object-contain"
-          />
-        </div>
-
+      <div className="flex items-center gap-4 px-5 py-4">
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex items-center gap-2">
             <span className="truncate text-base font-bold tracking-[-0.02em] text-tpc-text">
@@ -324,24 +315,15 @@ const GarageSidepanel = ({ car }: { car: CarItem }) => {
       className="overflow-hidden border-tpc-red/50 p-0 shadow-[0_0_24px_rgba(225,38,28,0.13)]"
       elevated={false}
     >
-      <div className="relative h-[180px]">
-        <img
-          src="/sprites/car-neon.webp"
-          alt=""
-          aria-hidden
-          className="absolute inset-0 h-full w-full object-contain px-6"
-        />
+      <div className="p-5">
         {car.isActive && (
-          <div className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-tpc-red px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-tpc-text shadow-[0_2px_8px_rgba(225,38,28,0.4)]">
+          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-tpc-red px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-tpc-text shadow-[0_2px_8px_rgba(225,38,28,0.4)]">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
               <path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z" />
             </svg>
             Ativo
           </div>
         )}
-      </div>
-
-      <div className="p-5">
         <div className="mb-3.5 flex items-start justify-between gap-2.5">
           <div>
             <div className="text-xl font-bold tracking-[-0.03em] text-tpc-text">
@@ -544,7 +526,13 @@ function GaragemEmpty({ onAdd }: { onAdd: () => void }) {
         <img
           src="/sprites/car-neon.webp"
           alt="Carro estilizado em neon"
-          className="h-full w-full object-contain"
+          className="h-full w-full object-contain mix-blend-screen brightness-95 contrast-125"
+          style={{
+            maskImage:
+              'radial-gradient(ellipse 84% 78% at 50% 50%, black 58%, transparent 100%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 84% 78% at 50% 50%, black 58%, transparent 100%)',
+          }}
         />
         <div className="absolute right-6 top-6 flex h-10 w-10 items-center justify-center rounded-full border-[2px] border-tpc-bg bg-tpc-red text-tpc-text shadow-[0_4px_14px_rgba(225,38,28,0.45)]">
           <svg

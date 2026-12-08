@@ -616,6 +616,8 @@ interface SessionInfo {
   lastActiveAt: Date | null
 }
 
+const SESSION_LIMIT_OPTIONS = [3, 5, 10, 0] as const // 0 = Todas
+
 // Toda a tela de segurança delega pro Clerk UserProfile (modal hosted) que
 // já tem fluxo seguro de senha, 2FA e revoke de sessões. Aqui só mostramos
 // status real e abrimos o modal nos contextos certos.
@@ -623,6 +625,7 @@ const PerfilSegurancaSection = () => {
   const { user, isLoaded } = useUser()
   const clerk = useClerk()
   const [sessions, setSessions] = useState<SessionInfo[] | null>(null)
+  const [sessionLimit, setSessionLimit] = useState<number>(3)
   const [signingOut, setSigningOut] = useState(false)
 
   const handleSignOut = async () => {
@@ -647,16 +650,21 @@ const PerfilSegurancaSection = () => {
       .then((list) => {
         if (!alive) return
         const currentId = clerk.session?.id ?? null
-        setSessions(
-          list.map((s) => ({
-            id: s.id,
-            isCurrent: s.id === currentId,
-            browser: s.latestActivity?.browserName ?? 'Browser',
-            os: s.latestActivity?.deviceType ?? 'Dispositivo',
-            city: s.latestActivity?.city ?? null,
-            lastActiveAt: s.lastActiveAt ?? null,
-          })),
-        )
+        const mapped = list.map((s) => ({
+          id: s.id,
+          isCurrent: s.id === currentId,
+          browser: s.latestActivity?.browserName ?? 'Browser',
+          os: s.latestActivity?.deviceType ?? 'Dispositivo',
+          city: s.latestActivity?.city ?? null,
+          lastActiveAt: s.lastActiveAt ?? null,
+        }))
+        mapped.sort((a, b) => {
+          if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1
+          const ta = a.lastActiveAt ? a.lastActiveAt.getTime() : 0
+          const tb = b.lastActiveAt ? b.lastActiveAt.getTime() : 0
+          return tb - ta
+        })
+        setSessions(mapped)
       })
       .catch(() => setSessions([]))
     return () => {
@@ -665,6 +673,12 @@ const PerfilSegurancaSection = () => {
   }, [user, clerk.session])
 
   const openProfile = () => clerk.openUserProfile()
+
+  const visibleSessions = useMemo(() => {
+    if (!sessions) return []
+    if (sessionLimit === 0) return sessions
+    return sessions.slice(0, sessionLimit)
+  }, [sessions, sessionLimit])
 
   const sessionsLabel = (() => {
     if (sessions === null) return 'carregando…'
@@ -720,7 +734,7 @@ const PerfilSegurancaSection = () => {
         {sessions && sessions.length > 0 && (
           <div className="border-b border-tpc-border bg-tpc-surface/40 px-5 py-3">
             <ul className="flex flex-col gap-2">
-              {sessions.map((s) => (
+              {visibleSessions.map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="truncate text-[12px] font-medium text-tpc-text">
@@ -740,6 +754,42 @@ const PerfilSegurancaSection = () => {
                 </li>
               ))}
             </ul>
+
+            {sessions.length > 3 && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-tpc-border/70 pt-2.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-tpc-text-tertiary">
+                  Mostrando {visibleSessions.length} de {sessions.length}
+                </span>
+                <div
+                  className="flex flex-wrap items-center gap-1"
+                  role="group"
+                  aria-label="Quantidade de sessões exibidas"
+                >
+                  {SESSION_LIMIT_OPTIONS.filter(
+                    (opt) => opt === 0 || opt < sessions.length || opt === 3,
+                  ).map((opt) => {
+                    const active = sessionLimit === opt
+                    const label = opt === 0 ? 'Todas' : String(opt)
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSessionLimit(opt)}
+                        className={cn(
+                          'inline-flex min-h-6 cursor-pointer items-center rounded border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] transition',
+                          active
+                            ? 'border-tpc-red/40 bg-tpc-red/10 text-tpc-red'
+                            : 'border-tpc-border bg-tpc-surface text-tpc-text-secondary hover:border-tpc-border-strong hover:text-tpc-text',
+                        )}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
         <SecurityRow
@@ -953,17 +1003,13 @@ const PerfilAjudaSection = () => {
         <div className="flex items-center gap-3.5 border-b border-tpc-border px-5 py-4">
           <div className="flex h-[34px] w-[34px] flex-shrink-0 items-center justify-center rounded-lg border border-tpc-green/40 bg-tpc-green/10 text-tpc-green">
             <svg
-              width="16"
-              height="16"
+              width="17"
+              height="17"
               viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              fill="currentColor"
               aria-hidden
             >
-              <path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 8.4 8.4 0 0 1-3.7-.8L3 21l1.5-4.7A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
+              <path d="M12.03 2C6.51 2 2.02 6.48 2.02 12c0 1.76.46 3.48 1.34 5L2 22l5.14-1.35A9.96 9.96 0 0 0 12.03 22C17.55 22 22 17.52 22 12S17.55 2 12.03 2Zm0 18.2c-1.56 0-3.09-.42-4.43-1.22l-.32-.19-3.05.8.81-2.97-.21-.33A8.17 8.17 0 0 1 3.82 12c0-4.52 3.68-8.2 8.21-8.2 2.19 0 4.25.85 5.8 2.4a8.15 8.15 0 0 1 2.4 5.8c0 4.52-3.68 8.2-8.2 8.2Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.22-.08-.39-.12-.55.12-.16.25-.63.8-.78.96-.14.16-.29.18-.53.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.71-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.16.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.65.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.54c.12.16 1.73 2.64 4.19 3.7.59.25 1.04.4 1.4.51.59.19 1.12.16 1.54.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.07.14-1.17-.06-.1-.22-.16-.47-.29Z" />
             </svg>
           </div>
           <div className="flex-1">
@@ -976,7 +1022,7 @@ const PerfilAjudaSection = () => {
           </div>
           <button
             type="button"
-            className="rounded bg-tpc-green px-3 py-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-tpc-text"
+            className="cursor-pointer rounded bg-tpc-green px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#06140c] transition hover:brightness-110"
           >
             Abrir chat
           </button>

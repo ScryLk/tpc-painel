@@ -11,20 +11,34 @@ export const GarageEmptyBanner = ({ onAddCar }: GarageEmptyBannerProps) => {
     <div className="mb-3 flex items-center gap-3.5 rounded-2xl border border-tpc-red/40 bg-tpc-red/[0.06] p-4 shadow-[0_0_24px_rgba(225,38,28,0.08)] md:p-5">
       <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-tpc-red/40 bg-tpc-red/10 text-tpc-red">
         <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
+          width="26"
+          height="26"
+          viewBox="0 0 28 28"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.55"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden
         >
-          <path d="M5 17H4a1 1 0 0 1-1-1v-3.2a2 2 0 0 1 .2-.86l1.6-3.3A2 2 0 0 1 6.6 7.5h10.8a2 2 0 0 1 1.8 1.14l1.6 3.3a2 2 0 0 1 .2.86V16a1 1 0 0 1-1 1h-1" />
-          <path d="M9 17h6" />
-          <circle cx="7" cy="17" r="2" />
-          <circle cx="17" cy="17" r="2" />
+          {/* Fastback GT silhouette */}
+          <path d="M4.8 16.6H3.3a.9.9 0 0 1-.9-.9v-1.4c0-.5.3-.9.8-1l2.2-.5 3.6-2.8a3.2 3.2 0 0 1 2-.7h4.1c1 0 1.9.4 2.6 1l2.1 2 4.3.9c.9.2 1.5.9 1.5 1.8v.7a.9.9 0 0 1-.9.9h-1.4" />
+          {/* Rocker panel */}
+          <path d="M10.2 16.6h7.6" />
+          {/* Side greenhouse window */}
+          <path
+            d="M9.6 12.6l2-1.7h3.3l2.2 1.7H9.6Z"
+            fill="currentColor"
+            fillOpacity="0.16"
+            strokeWidth="1.2"
+          />
+          {/* LED headlight slash */}
+          <path d="M22.9 14.3l1.9.3" />
+          {/* Alloy wheels + center hubs */}
+          <circle cx="7.5" cy="16.6" r="2.5" />
+          <circle cx="7.5" cy="16.6" r="0.7" fill="currentColor" stroke="none" />
+          <circle cx="20.5" cy="16.6" r="2.5" />
+          <circle cx="20.5" cy="16.6" r="0.7" fill="currentColor" stroke="none" />
         </svg>
       </div>
 
