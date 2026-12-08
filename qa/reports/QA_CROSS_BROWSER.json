@@ -1,0 +1,56 @@
+[
+  {
+    "engine": "chromium",
+    "version": "159.0.8154.6",
+    "passed": true,
+    "duration_ms": 16679,
+    "checks": {
+      "legal_public": true,
+      "root_to_signin": true,
+      "auth_login": true,
+      "route_dashboard": true,
+      "route_catalogo_presencial": true,
+      "route_pontos_comprar": true,
+      "route_perfil": true,
+      "mobile_perfil_375_clean": true,
+      "zero_page_errors": true
+    },
+    "page_errors": []
+  },
+  {
+    "engine": "firefox",
+    "version": "159.0",
+    "passed": true,
+    "duration_ms": 27070,
+    "checks": {
+      "legal_public": true,
+      "root_to_signin": true,
+      "auth_login": true,
+      "route_dashboard": true,
+      "route_catalogo_presencial": true,
+      "route_pontos_comprar": true,
+      "route_perfil": true,
+      "mobile_perfil_375_clean": true,
+      "zero_page_errors": true
+    },
+    "page_errors": []
+  },
+  {
+    "engine": "webkit",
+    "version": "27.2",
+    "passed": true,
+    "duration_ms": 29200,
+    "checks": {
+      "legal_public": true,
+      "root_to_signin": true,
+      "auth_login": true,
+      "route_dashboard": true,
+      "route_catalogo_presencial": true,
+      "route_pontos_comprar": true,
+      "route_perfil": true,
+      "mobile_perfil_375_clean": true,
+      "zero_page_errors": true
+    },
+    "page_errors": []
+  }
+]

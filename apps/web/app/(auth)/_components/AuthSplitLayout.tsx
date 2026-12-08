@@ -17,7 +17,6 @@ export const AuthSplitLayout = ({ title, subtitle, children }: AuthSplitLayoutPr
             alt="TPC Performance"
             width={200}
             height={64}
-            priority
             className="h-auto w-24"
           />
           <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-tpc-text-tertiary">

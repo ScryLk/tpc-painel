@@ -84,7 +84,7 @@ export const PerfilView = ({ saldo, user }: Props) => {
         <UserHero user={user} />
 
         <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-          <aside className="flex flex-col gap-1">
+          <aside className="flex min-w-0 flex-col gap-1">
             {SECTIONS.map((s) => (
               <PerfilNavItem
                 key={s.id}
@@ -95,7 +95,7 @@ export const PerfilView = ({ saldo, user }: Props) => {
             ))}
           </aside>
 
-          <div>
+          <div className="min-w-0">
             {section === 'dados' && <PerfilDadosSection user={user} />}
             {section === 'notif' && <PerfilNotifSection />}
             {section === 'pagamentos' && <PerfilPagamentosSection />}
@@ -115,13 +115,13 @@ const UserHero = ({ user }: { user: UserData }) => {
       <div className="pointer-events-none absolute right-0 top-0 opacity-35">
         <DiagonalStripes width={200} height={120} thickness={1.5} spacing={11} mask="top-right" />
       </div>
-      <div className="relative flex items-center gap-4 md:gap-5">
+      <div className="relative flex min-w-0 items-center gap-4 md:gap-5">
         <AvatarUploader user={user} />
         <div className="min-w-0">
-          <div className="truncate text-[22px] font-bold tracking-[-0.03em] text-tpc-text">
+          <h1 className="truncate text-[22px] font-bold tracking-[-0.03em] text-tpc-text">
             {user.fullName}
-          </div>
-          <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-tpc-text-tertiary">
+          </h1>
+          <div className="mt-1 break-all font-mono text-[11px] uppercase tracking-[0.14em] text-tpc-text-tertiary">
             Cliente TPC · ID {user.id}
           </div>
         </div>

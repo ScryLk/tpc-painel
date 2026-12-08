@@ -1,0 +1,359 @@
+{
+  "project": "tpc-painel",
+  "started_at": "2026-12-08T12:35:22.941615+00:00",
+  "duration_ms": 187510,
+  "environment": {
+    "os": "macOS-26.6.2-arm64-arm-64bit",
+    "python": "3.12.13",
+    "browser": "chromium 159.0.8154.6",
+    "browsers_not_installed": [
+      "firefox",
+      "webkit"
+    ],
+    "web_url": "http://localhost:3010",
+    "api_url": "http://127.0.0.1:3011",
+    "mode": "local_dev_with_vps_postgres_redis"
+  },
+  "summary": {
+    "total": 22,
+    "PASSOU": 10,
+    "FALHOU": 4,
+    "BLOQUEADO": 8,
+    "NAO_EXECUTADO": 0
+  },
+  "tests": [
+    {
+      "id": "NAV-001",
+      "category": "Navegação",
+      "feature": "Redirecionamento raiz (deslogado)",
+      "scenario": "Acessar / sem sessão ativa",
+      "expected": "Redirecionar para /sign-in sem erro de runtime",
+      "status": "PASSOU",
+      "actual": "URL final: http://localhost:3010/sign-in; page_errors=0; console_errors=0",
+      "duration_ms": 14570,
+      "evidence": [
+        "screenshots/nav_01_root_unauth.png"
+      ],
+      "metrics": {
+        "telemetry": {
+          "console_errors": [],
+          "console_warnings": [
+            "Clerk: Clerk has been loaded with development keys. Development instances have strict usage limits and should not be used when deploying your application to production. Learn more: https://clerk.com/docs/deployments/overview",
+            "Clerk: Clerk has been loaded with development keys. Development instances have strict usage limits and should not be used when deploying your application to production. Learn more: https://clerk.com/docs/deployments/overview",
+            "The resource http://localhost:3010/_LOGO_TCP.png was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally."
+          ],
+          "page_errors": [],
+          "failed_requests": [
+            {
+              "url": "http://localhost:3010/sign-in?_rsc=pp6_N2PolsqCdSFg",
+              "method": "GET",
+              "failure": "net::ERR_ABORTED"
+            }
+          ],
+          "http_errors": []
+        }
+      }
+    },
+    {
+      "id": "NAV-002",
+      "category": "Navegação",
+      "feature": "Acesso público a Termos de Uso",
+      "scenario": "Acessar /legal/termos sem autenticação (LGPD / cadastro)",
+      "expected": "Renderizar /legal/termos publicamente sem exigir login",
+      "status": "FALHOU",
+      "actual": "URL final: https://genuine-swan-8.accounts.dev/sign-in?redirect_url=http%3A%2F%2Flocalhost%3A3010%2Flegal%2Ftermos (bloqueada por middleware auth.protect())",
+      "duration_ms": 4278,
+      "evidence": [
+        "screenshots/nav_02_unauth_legal_termos.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "NAV-003",
+      "category": "Navegação",
+      "feature": "Acesso público a Política de Privacidade",
+      "scenario": "Acessar /legal/privacidade sem autenticação (LGPD / cadastro)",
+      "expected": "Renderizar /legal/privacidade publicamente sem exigir login",
+      "status": "FALHOU",
+      "actual": "URL final: https://genuine-swan-8.accounts.dev/sign-in?redirect_url=http%3A%2F%2Flocalhost%3A3010%2Flegal%2Fprivacidade (bloqueada por middleware auth.protect())",
+      "duration_ms": 1854,
+      "evidence": [
+        "screenshots/nav_03_unauth_legal_privacidade.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "NAV-004",
+      "category": "Navegação",
+      "feature": "Proteção de rotas privadas",
+      "scenario": "Acessar rotas privadas sem login (/dashboard, /catalogo/presencial, /garagem, /pontos/comprar, /perfil, /admin)",
+      "expected": "Todas devem redirecionar para /sign-in",
+      "status": "PASSOU",
+      "actual": "Redirecionadas: 6/6; vazadas: []",
+      "duration_ms": 12293,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "NAV-005",
+      "category": "Navegação",
+      "feature": "Navegação autenticada completa",
+      "scenario": "Percorrer todas as rotas do cliente autenticado",
+      "expected": "Renderizar todas as rotas sem 404/500 ou erro JS",
+      "status": "BLOQUEADO",
+      "actual": "Não foi possível autenticar via Clerk ticket (URL: about:blank)",
+      "duration_ms": 1,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "AUTH-001",
+      "category": "Autenticação",
+      "feature": "Tela de Login (/sign-in)",
+      "scenario": "Carregar tela de login com Clerk UI em pt-BR",
+      "expected": "Renderizar formulário de login sem erros de console/JS",
+      "status": "PASSOU",
+      "actual": "inputs=2, buttons=5, page_errors=0, console_errors=0",
+      "duration_ms": 13341,
+      "evidence": [
+        "screenshots/auth_01_sign_in.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "AUTH-002",
+      "category": "Autenticação",
+      "feature": "Login inválido",
+      "scenario": "Submeter e-mail inexistente no /sign-in",
+      "expected": "Exibir mensagem de erro clara",
+      "status": "FALHOU",
+      "actual": "Exceção: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=\"Continuar\").or_(locator(\"button[type='submit']\")).first\n    - locator resolved to <button type=\"submit\" aria-hidden=\"true\"></button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    56 × waiting for element to be visible, enabled and stable\n       - element is not visible\n     - retrying click action\n       - waiting 500ms\n",
+      "duration_ms": 30313,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "AUTH-003",
+      "category": "Autenticação",
+      "feature": "Tela de Cadastro (/sign-up)",
+      "scenario": "Carregar tela de cadastro Clerk",
+      "expected": "Renderizar campos de cadastro sem erros",
+      "status": "PASSOU",
+      "actual": "inputs=4, page_errors=0",
+      "duration_ms": 15447,
+      "evidence": [
+        "screenshots/auth_03_sign_up.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "AUTH-004",
+      "category": "Autenticação",
+      "feature": "Login válido e persistência de sessão",
+      "scenario": "Autenticar com usuário autorizado de desenvolvimento e recarregar /dashboard",
+      "expected": "Redirecionar para /dashboard, emitir JWT válido e manter sessão após reload",
+      "status": "FALHOU",
+      "actual": "logged_in=False, persisted_after_reload=False, jwt_present=False, url=about:blank",
+      "duration_ms": 947,
+      "evidence": [
+        "screenshots/auth_04_logged_in_dashboard.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "PERM-001",
+      "category": "Segurança e Permissões",
+      "feature": "Bloqueio de endpoints privados sem JWT",
+      "scenario": "Chamar 11 rotas protegidas sem header Authorization",
+      "expected": "Retornar HTTP 401 em todas as rotas",
+      "status": "PASSOU",
+      "actual": "401 corretos: 11/11; desvios: []",
+      "duration_ms": 197,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "PERM-002",
+      "category": "Segurança e Permissões",
+      "feature": "Validação de JWT inválido",
+      "scenario": "Enviar Bearer JWT forjado para GET /me",
+      "expected": "Retornar HTTP 401 com código UNAUTHORIZED",
+      "status": "PASSOU",
+      "actual": "HTTP 401: {\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Invalid or expired token\"}}",
+      "duration_ms": 61,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "PERM-003",
+      "category": "Segurança e Permissões",
+      "feature": "Proteção de ingestão de leads (X-Lead-Token)",
+      "scenario": "Chamar POST /leads sem token e com token inválido",
+      "expected": "Ambos retornarem HTTP 401",
+      "status": "PASSOU",
+      "actual": "sem_token=401, token_invalido=401",
+      "duration_ms": 8,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "PERM-004",
+      "category": "Segurança e Permissões",
+      "feature": "Isolamento de perfil CUSTOMER vs ADMIN",
+      "scenario": "Testar acesso de CUSTOMER a /admin UI e API",
+      "expected": "UI redireciona para /dashboard e API retorna 403",
+      "status": "BLOQUEADO",
+      "actual": "Falha ao autenticar usuário de teste",
+      "duration_ms": 0,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "FUNC-000",
+      "category": "Funcionalidades",
+      "feature": "Autenticação para fluxos funcionais",
+      "scenario": "Obter sessão autenticada",
+      "expected": "Sessão válida",
+      "status": "BLOQUEADO",
+      "actual": "Não foi possível autenticar via Clerk ticket",
+      "duration_ms": 0,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "RESP-001",
+      "category": "Responsividade",
+      "feature": "Tela de Login (/sign-in) em 10 resoluções",
+      "scenario": "Testar /sign-in de 320x568 até 2560x1080 verificando overflow horizontal e cortes",
+      "expected": "Sem overflow horizontal (>2px) ou elementos interativos cortados",
+      "status": "PASSOU",
+      "actual": "Sem problemas de overflow/corte nas 10 resoluções",
+      "duration_ms": 87372,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "RESP-002",
+      "category": "Responsividade",
+      "feature": "Rotas autenticadas em 10 resoluções",
+      "scenario": "Testar /dashboard, /catalogo/presencial, /pontos/comprar e /perfil",
+      "expected": "Sem overflow horizontal ou cortes",
+      "status": "BLOQUEADO",
+      "actual": "Não foi possível autenticar via Clerk ticket",
+      "duration_ms": 0,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "A11Y-001",
+      "category": "Acessibilidade",
+      "feature": "Auditoria WCAG 2.2 AA",
+      "scenario": "Auditar rotas autenticadas",
+      "expected": "Estrutura semântica e acessível",
+      "status": "BLOQUEADO",
+      "actual": "Não foi possível autenticar via Clerk ticket",
+      "duration_ms": 0,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "PERF-001",
+      "category": "Desempenho",
+      "feature": "Latência da API pública (3 execuções/endpoint)",
+      "scenario": "Medir tempo médio de resposta de /health, /servicos, /remap-services, /pacotes",
+      "expected": "HTTP 200 e tempo médio < 1000ms (incluindo banco na VPS via túnel SSH)",
+      "status": "PASSOU",
+      "actual": "Médias: /health=5.3ms, /servicos=517.0ms, /remap-services=205.0ms, /pacotes=278.0ms",
+      "duration_ms": 3021,
+      "evidence": [],
+      "metrics": {
+        "api_timings": {
+          "/health": {
+            "status": 200,
+            "avg_ms": 5.3,
+            "samples_ms": [
+              13,
+              2,
+              1
+            ]
+          },
+          "/servicos": {
+            "status": 200,
+            "avg_ms": 517.0,
+            "samples_ms": [
+              1258,
+              147,
+              146
+            ]
+          },
+          "/remap-services": {
+            "status": 200,
+            "avg_ms": 205.0,
+            "samples_ms": [
+              300,
+              154,
+              161
+            ]
+          },
+          "/pacotes": {
+            "status": 200,
+            "avg_ms": 278.0,
+            "samples_ms": [
+              531,
+              143,
+              160
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PERF-002",
+      "category": "Desempenho",
+      "feature": "Web Vitals de páginas autenticadas",
+      "scenario": "Medir TTFB, FCP, LCP, CLS e transferência em /dashboard, /catalogo/presencial e /pontos/comprar",
+      "expected": "CLS <= 0.1 e carregamento estável",
+      "status": "BLOQUEADO",
+      "actual": "Não foi possível autenticar via Clerk ticket",
+      "duration_ms": 0,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "INT-001",
+      "category": "Integrações e APIs",
+      "feature": "Contrato uniforme de erros e CORS da API",
+      "scenario": "Verificar formato { error: { code, message } } em 401/404 e preflight CORS",
+      "expected": "Respostas de erro estruturadas e preflight CORS permitido para localhost:3010",
+      "status": "PASSOU",
+      "actual": "404_contract=True (HTTP 404), 401_contract=True (HTTP 401), cors_preflight=204",
+      "duration_ms": 476,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "INT-002",
+      "category": "Integrações e APIs",
+      "feature": "Resiliência da UI a falhas de API (simulado)",
+      "scenario": "Simular HTTP 500 e 429 nas chamadas client-side da API",
+      "expected": "UI não quebra com tela branca nem lança exceção não tratada",
+      "status": "BLOQUEADO",
+      "actual": "Não foi possível autenticar via Clerk ticket",
+      "duration_ms": 0,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "EXP-001",
+      "category": "Exploratório e Edge Cases",
+      "feature": "Navegação rápida, XSS/caracteres especiais e erros de console",
+      "scenario": "Executar interações rápidas e inputs extremos",
+      "expected": "Zero exceções JS não tratadas e nenhuma execução de script injetado",
+      "status": "BLOQUEADO",
+      "actual": "Não foi possível autenticar via Clerk ticket",
+      "duration_ms": 0,
+      "evidence": [],
+      "metrics": {}
+    }
+  ]
+}

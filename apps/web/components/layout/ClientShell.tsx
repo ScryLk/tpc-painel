@@ -223,7 +223,7 @@ export const ClientShell = ({
           notifs={notifs}
           onOpenSearch={() => setSearchOpen(true)}
         />
-        <div className="tpc-scroll relative flex-1 overflow-y-auto">{children}</div>
+        <main className="tpc-scroll relative flex-1 overflow-y-auto">{children}</main>
       </div>
       <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>

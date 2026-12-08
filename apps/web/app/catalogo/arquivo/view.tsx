@@ -88,9 +88,9 @@ const CatalogHeader = ({ total, fitsCount }: { total: number; fitsCount: number 
   return (
     <div className="mb-5 flex flex-col items-start justify-between gap-3 md:flex-row md:items-end">
       <div>
-        <h2 className="text-[22px] font-bold leading-tight tracking-[-0.03em] text-tpc-text">
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.03em] text-tpc-text">
           Catálogo · Por arquivo
-        </h2>
+        </h1>
         <p className="mt-1 text-xs text-tpc-text-secondary">
           {total} {total === 1 ? 'serviço' : 'serviços'}
           {fitsCount > 0 && ` · ${fitsCount} cabem no teu saldo`}

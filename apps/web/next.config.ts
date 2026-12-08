@@ -8,9 +8,7 @@ const withAnalyzer = bundleAnalyzer({
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@tpc/lib', '@tpc/ui'],
-  experimental: {
-    typedRoutes: true,
-  },
+  typedRoutes: true,
 }
 
 export default withAnalyzer(nextConfig)

@@ -134,7 +134,7 @@ export const AvatarUploader = ({ user }: AvatarUploaderProps) => {
         type="button"
         onClick={openPicker}
         disabled={uploading}
-        className="cursor-pointer font-mono text-[8px] uppercase tracking-[0.14em] text-tpc-red hover:text-tpc-text disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex min-h-6 cursor-pointer items-center font-mono text-[8px] uppercase tracking-[0.14em] text-tpc-red hover:text-tpc-text disabled:cursor-not-allowed disabled:opacity-50"
       >
         {uploading ? 'Enviando…' : 'Trocar'}
       </button>

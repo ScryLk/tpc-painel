@@ -37,6 +37,12 @@ Thumbs.db
 # Testing
 coverage/
 .nyc_output/
+qa/.venv/
+qa/screenshots/
+qa/traces/
+qa/logs/
+**/__pycache__/
+*.pyc
 
 # Prisma generated
 packages/db/src/generated/

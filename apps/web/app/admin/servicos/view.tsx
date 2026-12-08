@@ -79,7 +79,7 @@ export const ServicosView = ({
         </p>
       </div>
 
-      <div className="mb-4 flex items-center justify-between gap-3 border-b border-tpc-border">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-tpc-border">
         <div className="flex items-center gap-1.5">
           <TabButton
             label="Presenciais"

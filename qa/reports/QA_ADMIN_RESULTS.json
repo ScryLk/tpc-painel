@@ -1,0 +1,296 @@
+[
+  {
+    "id": "ADM-001",
+    "category": "Admin E2E",
+    "feature": "Entrada e Shell do Painel /admin",
+    "scenario": "Acessar /admin autenticado como ADMIN",
+    "expected": "Abrir painel administrativo sem redirecionar para /dashboard e sem page_errors",
+    "status": "PASSOU",
+    "actual": "role=ADMIN, url=http://localhost:3010/admin/leads, page_errors=0, console_errors=0",
+    "duration_ms": 3175,
+    "evidence": [
+      "qa/screenshots/adm_01_entry.png"
+    ],
+    "metrics": {}
+  },
+  {
+    "id": "ADM-002",
+    "category": "Admin E2E",
+    "feature": "Admin Leads (Ingestão, Idempotência, Lista, Detalhe e Arquivamento)",
+    "scenario": "Ingerir lead via POST /leads, validar idempotência, abrir /admin/leads e /admin/leads/[id] e arquivar",
+    "expected": "Lead aparece na UI, detalhe abre sem erro e arquivamento funciona",
+    "status": "PASSOU",
+    "actual": "create=201, id=0854522a-6edd-4288-984e-cf93d32933cf, idempotent=True, in_ui=True, detail_ok=True, archived=True",
+    "duration_ms": 4610,
+    "evidence": [
+      "qa/screenshots/adm_02_leads_list.png",
+      "qa/screenshots/adm_02b_lead_detail.png"
+    ],
+    "metrics": {
+      "created_lead_id": "0854522a-6edd-4288-984e-cf93d32933cf"
+    }
+  },
+  {
+    "id": "ADM-003",
+    "category": "Admin E2E",
+    "feature": "Admin Usuários (/admin/usuarios e detalhe [id])",
+    "scenario": "Listar usuários contra GET /admin/users e abrir página de detalhe de um usuário",
+    "expected": "Listagem e detalhe renderizam sem erros",
+    "status": "PASSOU",
+    "actual": "api_users=4, in_ui=True, detail_ok=True",
+    "duration_ms": 6078,
+    "evidence": [
+      "qa/screenshots/adm_03_usuarios_list.png",
+      "qa/screenshots/adm_03b_usuario_detail.png"
+    ],
+    "metrics": {}
+  },
+  {
+    "id": "ADM-004",
+    "category": "Admin E2E",
+    "feature": "Admin Serviços (/admin/servicos — Presencial e Arquivo)",
+    "scenario": "Validar APIs /admin/services e /admin/remap-services e navegação por abas na UI",
+    "expected": "Ambas APIs retornam 200 e a UI renderiza os catálogos sem erros",
+    "status": "PASSOU",
+    "actual": "services_http=200, remap_http=200, tab_switched=True",
+    "duration_ms": 4131,
+    "evidence": [
+      "qa/screenshots/adm_04_servicos.png"
+    ],
+    "metrics": {}
+  },
+  {
+    "id": "ADM-005",
+    "category": "Admin E2E",
+    "feature": "Admin Pacotes (/admin/pacotes)",
+    "scenario": "Validar GET /admin/packages e renderização da tela de gestão de pacotes",
+    "expected": "API retorna 200 e tela renderiza pacotes sem erros",
+    "status": "PASSOU",
+    "actual": "packages_http=200, body_len=519",
+    "duration_ms": 2279,
+    "evidence": [
+      "qa/screenshots/adm_05_pacotes.png"
+    ],
+    "metrics": {}
+  },
+  {
+    "id": "ADM-006",
+    "category": "Admin E2E",
+    "feature": "Admin Marketing (/admin/marketing — ciclo seguro de DRAFT)",
+    "scenario": "Criar DRAFT, validar listagem e detalhe /admin/marketing/[id] e excluir DRAFT sem enviar e-mails",
+    "expected": "Ciclo DRAFT completo e limpo sem disparos reais",
+    "status": "PASSOU",
+    "actual": "list_http=200, create_http=201, draft_id=eab89e13-42c8-405e-8c7b-f21dfed52703, in_list=True, det_ok=True, deleted=True",
+    "duration_ms": 6126,
+    "evidence": [
+      "qa/screenshots/adm_06_marketing.png"
+    ],
+    "metrics": {}
+  },
+  {
+    "id": "ADM-007",
+    "category": "Admin E2E",
+    "feature": "Acessibilidade WCAG 2.2 AA do Painel /admin/*",
+    "scenario": "Auditar /admin/leads, /admin/usuarios, /admin/servicos, /admin/pacotes, /admin/marketing",
+    "expected": "<main>, <h1>, alt e labels acessíveis em todas as 5 rotas admin",
+    "status": "PASSOU",
+    "actual": "Todas as 5 telas admin passaram",
+    "duration_ms": 12146,
+    "evidence": [],
+    "metrics": {
+      "a11y": {
+        "/admin/leads": {
+          "hasMain": true,
+          "hasNav": true,
+          "h1Count": 1,
+          "imgsMissingAlt": 0,
+          "unlabeledButtons": 0,
+          "unlabeledInputsCount": 0,
+          "unlabeledInputsSample": []
+        },
+        "/admin/usuarios": {
+          "hasMain": true,
+          "hasNav": true,
+          "h1Count": 1,
+          "imgsMissingAlt": 0,
+          "unlabeledButtons": 0,
+          "unlabeledInputsCount": 0,
+          "unlabeledInputsSample": []
+        },
+        "/admin/servicos": {
+          "hasMain": true,
+          "hasNav": true,
+          "h1Count": 1,
+          "imgsMissingAlt": 0,
+          "unlabeledButtons": 0,
+          "unlabeledInputsCount": 0,
+          "unlabeledInputsSample": []
+        },
+        "/admin/pacotes": {
+          "hasMain": true,
+          "hasNav": true,
+          "h1Count": 1,
+          "imgsMissingAlt": 0,
+          "unlabeledButtons": 0,
+          "unlabeledInputsCount": 0,
+          "unlabeledInputsSample": []
+        },
+        "/admin/marketing": {
+          "hasMain": true,
+          "hasNav": true,
+          "h1Count": 1,
+          "imgsMissingAlt": 0,
+          "unlabeledButtons": 0,
+          "unlabeledInputsCount": 0,
+          "unlabeledInputsSample": []
+        }
+      }
+    }
+  },
+  {
+    "id": "ADM-008",
+    "category": "Admin E2E",
+    "feature": "Responsividade e Estabilidade Runtime do Painel /admin/*",
+    "scenario": "Verificar overflow, cortes (320px–1440px) e 0 page_errors em 5 telas admin",
+    "expected": "0 overflow, 0 cortes e 0 page_errors",
+    "status": "PASSOU",
+    "actual": "OK em todas as telas e resoluções (page_errors=0)",
+    "duration_ms": 12146,
+    "evidence": [],
+    "metrics": {
+      "responsive": {
+        "/admin/leads": {
+          "mobile_320": {
+            "vw": 320,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "mobile_375": {
+            "vw": 375,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "tablet_768": {
+            "vw": 768,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "desktop_1440": {
+            "vw": 1440,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          }
+        },
+        "/admin/usuarios": {
+          "mobile_320": {
+            "vw": 320,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "mobile_375": {
+            "vw": 375,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "tablet_768": {
+            "vw": 768,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "desktop_1440": {
+            "vw": 1440,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          }
+        },
+        "/admin/servicos": {
+          "mobile_320": {
+            "vw": 320,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "mobile_375": {
+            "vw": 375,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "tablet_768": {
+            "vw": 768,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "desktop_1440": {
+            "vw": 1440,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          }
+        },
+        "/admin/pacotes": {
+          "mobile_320": {
+            "vw": 320,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "mobile_375": {
+            "vw": 375,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "tablet_768": {
+            "vw": 768,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "desktop_1440": {
+            "vw": 1440,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          }
+        },
+        "/admin/marketing": {
+          "mobile_320": {
+            "vw": 320,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "mobile_375": {
+            "vw": 375,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "tablet_768": {
+            "vw": 768,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          },
+          "desktop_1440": {
+            "vw": 1440,
+            "overflowPx": 0,
+            "clippedCount": 0,
+            "clippedSample": []
+          }
+        }
+      },
+      "page_errors": []
+    }
+  }
+]

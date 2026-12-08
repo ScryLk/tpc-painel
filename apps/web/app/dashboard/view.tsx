@@ -154,7 +154,7 @@ export const DashboardView = ({
               action={
                 <Link
                   href="/historico"
-                  className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-tpc-red"
+                  className="inline-flex min-h-6 items-center font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-tpc-red"
                 >
                   Ver tudo →
                 </Link>

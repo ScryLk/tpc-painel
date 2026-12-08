@@ -138,6 +138,7 @@ export const UsuariosListView = ({
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            aria-label="Buscar usuário por nome, email ou CPF/CNPJ"
             placeholder="Buscar por nome, email ou CPF/CNPJ"
             className="flex-1 bg-transparent text-[13px] text-tpc-text placeholder:text-tpc-text-tertiary focus:outline-none"
           />

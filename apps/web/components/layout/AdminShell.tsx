@@ -35,7 +35,7 @@ export const AdminShell = ({ breadcrumbs = ['Admin'], user, children }: AdminShe
       <AdminSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminTopBar breadcrumbs={breadcrumbs} user={user} />
-        <div className="tpc-scroll relative flex-1 overflow-y-auto">{children}</div>
+        <main className="tpc-scroll relative flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>
   )

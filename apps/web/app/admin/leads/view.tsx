@@ -37,7 +37,7 @@ export const LeadsListView = ({ currentStatus, items, counts, user }: Props) => 
           </p>
         </div>
 
-        <div className="mb-4 flex items-center gap-1.5 border-b border-tpc-border">
+        <div className="mb-4 flex flex-wrap items-center gap-1.5 border-b border-tpc-border">
           {TABS.map((tab) => {
             const active = tab.id === currentStatus
             const count = counts[tab.id]

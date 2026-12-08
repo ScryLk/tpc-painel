@@ -50,7 +50,7 @@ export default async function AgendarPage({ params }: PageProps) {
   ])
 
   const activeCar = carsRes.cars.find((c) => c.isActive) ?? null
-  if (!activeCar) redirect('/garagem/adicionar')
+  if (!activeCar) redirect('/garagem?add=1')
   if (saldo.available < servicoRes.servico.pts) redirect(`/servico/${id}`)
 
   return (

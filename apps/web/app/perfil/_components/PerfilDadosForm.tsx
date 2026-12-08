@@ -190,7 +190,7 @@ export const PerfilDadosForm = ({ user }: { user: FormUser }) => {
             <button
               type="button"
               onClick={startEdit}
-              className="cursor-pointer font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-tpc-red"
+              className="inline-flex min-h-6 cursor-pointer items-center font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-tpc-red"
             >
               Editar
             </button>
@@ -467,14 +467,14 @@ const FieldRow = ({
     )
   }
   return (
-    <div className="grid grid-cols-[140px_1fr] items-start gap-3 md:grid-cols-[180px_1fr] md:gap-4">
-      <div>
+    <div className="grid grid-cols-1 items-start gap-1.5 sm:grid-cols-[140px_1fr] sm:gap-3 md:grid-cols-[180px_1fr] md:gap-4">
+      <div className="min-w-0">
         <div className="text-[13px] font-medium text-tpc-text">{label}</div>
         {sub && (
           <div className="mt-0.5 text-[11px] text-tpc-text-tertiary">{sub}</div>
         )}
       </div>
-      <div>{input}</div>
+      <div className="min-w-0">{input}</div>
     </div>
   )
 }
@@ -495,11 +495,11 @@ const ReadRow = ({
   return (
     <div
       className={cn(
-        'grid grid-cols-[140px_1fr] items-center gap-3 px-5 py-4 md:grid-cols-[180px_1fr] md:gap-4',
+        'grid grid-cols-1 gap-1 px-5 py-4 sm:grid-cols-[140px_1fr] sm:items-center sm:gap-3 md:grid-cols-[180px_1fr] md:gap-4',
         !last && 'border-b border-tpc-border',
       )}
     >
-      <div>
+      <div className="min-w-0">
         <div className="text-[13px] font-medium text-tpc-text">{label}</div>
         {sub && (
           <div className="mt-0.5 text-[11px] text-tpc-text-tertiary">{sub}</div>
@@ -507,7 +507,7 @@ const ReadRow = ({
       </div>
       <div
         className={cn(
-          'text-[13px]',
+          'min-w-0 break-words text-[13px]',
           placeholder ? 'italic text-tpc-text-tertiary' : 'text-tpc-text',
         )}
       >

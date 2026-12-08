@@ -163,7 +163,7 @@ export const CatalogoView = ({ servicos, saldo, activeCar }: Props) => {
               </div>
               <p className="mt-0.5 text-xs text-tpc-text-secondary">
                 Sem carro ativo, o catálogo mostra tudo sem filtro de motor.{' '}
-                <Link href="/garagem/adicionar" className="text-tpc-text underline">
+                <Link href="/garagem/adicionar" className="inline-flex min-h-6 items-center text-tpc-text underline">
                   Adicionar carro
                 </Link>
               </p>
@@ -260,9 +260,9 @@ const CatalogHeader = ({
   return (
     <div className="mb-5 flex flex-col items-start justify-between gap-3 md:flex-row md:items-end">
       <div>
-        <h2 className="text-[22px] font-bold leading-tight tracking-[-0.03em] text-tpc-text">
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.03em] text-tpc-text">
           Catálogo · Presencial
-        </h2>
+        </h1>
         <p className="mt-1 text-xs text-tpc-text-secondary">
           {count} de {totalCount} {totalCount === 1 ? 'serviço' : 'serviços'}
           {activeCar &&

@@ -29,5 +29,13 @@ export const apiGet = async <T>(path: string, opts: ApiOptions = {}): Promise<T>
     const body = await res.text().catch(() => '')
     throw new Error(`API ${path} returned ${res.status}: ${body}`)
   }
-  return res.json() as Promise<T>
+  const text = await res.text()
+  if (!text.trim()) {
+    throw new Error(`API ${path} returned empty response (${res.status})`)
+  }
+  try {
+    return JSON.parse(text) as T
+  } catch {
+    throw new Error(`API ${path} returned non-JSON response (${res.status})`)
+  }
 }

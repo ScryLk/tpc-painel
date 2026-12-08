@@ -1,0 +1,1023 @@
+{
+  "project": "tpc-painel",
+  "started_at": "2026-12-08T13:24:01.472043+00:00",
+  "duration_ms": 277897,
+  "environment": {
+    "os": "macOS-26.6.2-arm64-arm-64bit",
+    "python": "3.12.13",
+    "browser": "chromium 159.0.8154.6",
+    "browsers_not_installed": [
+      "firefox",
+      "webkit"
+    ],
+    "web_url": "http://localhost:3010",
+    "api_url": "http://127.0.0.1:3011",
+    "mode": "local_dev_with_vps_postgres_redis"
+  },
+  "summary": {
+    "total": 37,
+    "PASSOU": 37,
+    "FALHOU": 0,
+    "BLOQUEADO": 0,
+    "NAO_EXECUTADO": 0
+  },
+  "tests": [
+    {
+      "id": "NAV-001",
+      "category": "Navegação",
+      "feature": "Redirecionamento raiz (deslogado)",
+      "scenario": "Acessar / sem sessão ativa",
+      "expected": "Redirecionar para /sign-in sem erro de runtime",
+      "status": "PASSOU",
+      "actual": "URL final: http://localhost:3010/sign-in; page_errors=0; console_errors=0",
+      "duration_ms": 4192,
+      "evidence": [
+        "qa/screenshots/nav_01_root_unauth.png"
+      ],
+      "metrics": {
+        "telemetry": {
+          "console_errors": [],
+          "console_warnings": [
+            "Clerk: Clerk has been loaded with development keys. Development instances have strict usage limits and should not be used when deploying your application to production. Learn more: https://clerk.com/docs/deployments/overview"
+          ],
+          "page_errors": [],
+          "failed_requests": [],
+          "http_errors": []
+        }
+      }
+    },
+    {
+      "id": "NAV-002",
+      "category": "Navegação",
+      "feature": "Acesso público a Termos de Uso",
+      "scenario": "Acessar /legal/termos sem autenticação (LGPD / cadastro)",
+      "expected": "Renderizar /legal/termos publicamente sem exigir login",
+      "status": "PASSOU",
+      "actual": "URL final: http://localhost:3010/legal/termos (acessível)",
+      "duration_ms": 1645,
+      "evidence": [
+        "qa/screenshots/nav_02_unauth_legal_termos.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "NAV-003",
+      "category": "Navegação",
+      "feature": "Acesso público a Política de Privacidade",
+      "scenario": "Acessar /legal/privacidade sem autenticação (LGPD / cadastro)",
+      "expected": "Renderizar /legal/privacidade publicamente sem exigir login",
+      "status": "PASSOU",
+      "actual": "URL final: http://localhost:3010/legal/privacidade (acessível)",
+      "duration_ms": 1651,
+      "evidence": [
+        "qa/screenshots/nav_03_unauth_legal_privacidade.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "NAV-004",
+      "category": "Navegação",
+      "feature": "Proteção de rotas privadas",
+      "scenario": "Acessar rotas privadas sem login (/dashboard, /catalogo/presencial, /garagem, /pontos/comprar, /perfil, /admin)",
+      "expected": "Todas devem redirecionar para /sign-in",
+      "status": "PASSOU",
+      "actual": "Redirecionadas: 6/6; vazadas: []",
+      "duration_ms": 8318,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "NAV-005",
+      "category": "Navegação",
+      "feature": "Navegação em todas as rotas do cliente",
+      "scenario": "Acessar 12 rotas autenticadas diretamente por URL",
+      "expected": "HTTP < 400, conteúdo renderizado e sem erros JS não tratados",
+      "status": "PASSOU",
+      "actual": "OK: 12/12; falhas: []; page_errors: 0",
+      "duration_ms": 52366,
+      "evidence": [
+        "qa/screenshots/nav_auth_dashboard.png",
+        "qa/screenshots/nav_auth_catalogo_presencial.png",
+        "qa/screenshots/nav_auth_catalogo_arquivo.png",
+        "qa/screenshots/nav_auth_garagem.png",
+        "qa/screenshots/nav_auth_pontos_comprar.png",
+        "qa/screenshots/nav_auth_perfil.png"
+      ],
+      "metrics": {
+        "routes": {
+          "/dashboard": {
+            "status": 200,
+            "final_url": "http://localhost:3010/dashboard",
+            "text_len": 922
+          },
+          "/catalogo": {
+            "status": 200,
+            "final_url": "http://localhost:3010/catalogo/presencial",
+            "text_len": 2129
+          },
+          "/catalogo/presencial": {
+            "status": 200,
+            "final_url": "http://localhost:3010/catalogo/presencial",
+            "text_len": 2129
+          },
+          "/catalogo/arquivo": {
+            "status": 200,
+            "final_url": "http://localhost:3010/catalogo/arquivo",
+            "text_len": 2055
+          },
+          "/garagem": {
+            "status": 200,
+            "final_url": "http://localhost:3010/garagem",
+            "text_len": 298
+          },
+          "/garagem/adicionar": {
+            "status": 200,
+            "final_url": "http://localhost:3010/garagem",
+            "text_len": 497
+          },
+          "/pontos/comprar": {
+            "status": 200,
+            "final_url": "http://localhost:3010/pontos/comprar",
+            "text_len": 902
+          },
+          "/pedidos": {
+            "status": 200,
+            "final_url": "http://localhost:3010/pedidos",
+            "text_len": 509
+          },
+          "/historico": {
+            "status": 200,
+            "final_url": "http://localhost:3010/historico",
+            "text_len": 1284
+          },
+          "/perfil": {
+            "status": 200,
+            "final_url": "http://localhost:3010/perfil",
+            "text_len": 546
+          },
+          "/legal/termos": {
+            "status": 200,
+            "final_url": "http://localhost:3010/legal/termos",
+            "text_len": 10887
+          },
+          "/legal/privacidade": {
+            "status": 200,
+            "final_url": "http://localhost:3010/legal/privacidade",
+            "text_len": 9339
+          }
+        },
+        "console_errors": []
+      }
+    },
+    {
+      "id": "NAV-006",
+      "category": "Navegação",
+      "feature": "Página 404 (rota inexistente)",
+      "scenario": "Acessar /rota-que-nao-existe-qa-404",
+      "expected": "Retornar HTTP 404 com página amigável e link de retorno",
+      "status": "PASSOU",
+      "actual": "HTTP 404, UI amigável=True",
+      "duration_ms": 1544,
+      "evidence": [
+        "qa/screenshots/nav_06_404_page.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "NAV-007",
+      "category": "Navegação",
+      "feature": "Histórico do navegador, reload e query params",
+      "scenario": "Navegar com query params, avançar, voltar e recarregar página",
+      "expected": "Preservar query params e manter estado coerente no histórico",
+      "status": "PASSOU",
+      "actual": "param=http://localhost:3010/catalogo/presencial?q=stage&qa=1 | back=http://localhost:3010/catalogo/presencial?q=stage&qa=1 | fwd=http://localhost:3010/pontos/comprar | reload=http://localhost:3010/pontos/comprar",
+      "duration_ms": 9724,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "AUTH-001",
+      "category": "Autenticação",
+      "feature": "Tela de Login (/sign-in)",
+      "scenario": "Carregar tela de login com Clerk UI em pt-BR",
+      "expected": "Renderizar formulário de login sem erros de console/JS",
+      "status": "PASSOU",
+      "actual": "inputs=2, buttons=4, page_errors=0, console_errors=0",
+      "duration_ms": 3089,
+      "evidence": [
+        "qa/screenshots/auth_01_sign_in.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "AUTH-002",
+      "category": "Autenticação",
+      "feature": "Login inválido",
+      "scenario": "Submeter e-mail inexistente no /sign-in",
+      "expected": "Bloquear acesso e exibir mensagem de erro clara",
+      "status": "PASSOU",
+      "actual": "still_on_signin=True, feedback_detectado=True",
+      "duration_ms": 4389,
+      "evidence": [
+        "qa/screenshots/auth_02_sign_in_invalid.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "AUTH-003",
+      "category": "Autenticação",
+      "feature": "Tela de Cadastro (/sign-up)",
+      "scenario": "Carregar tela de cadastro Clerk",
+      "expected": "Renderizar campos de cadastro sem erros",
+      "status": "PASSOU",
+      "actual": "inputs=4, page_errors=0",
+      "duration_ms": 9214,
+      "evidence": [
+        "qa/screenshots/auth_03_sign_up.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "AUTH-004",
+      "category": "Autenticação",
+      "feature": "Login válido e persistência de sessão",
+      "scenario": "Autenticar com usuário autorizado de desenvolvimento e recarregar /dashboard",
+      "expected": "Redirecionar para /dashboard, emitir JWT válido e manter sessão após reload",
+      "status": "PASSOU",
+      "actual": "logged_in=True, persisted_after_reload=True, jwt_present=True, url=http://localhost:3010/dashboard",
+      "duration_ms": 13721,
+      "evidence": [
+        "qa/screenshots/auth_04_logged_in_dashboard.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "PERM-001",
+      "category": "Segurança e Permissões",
+      "feature": "Bloqueio de endpoints privados sem JWT",
+      "scenario": "Chamar 11 rotas protegidas sem header Authorization",
+      "expected": "Retornar HTTP 401 em todas as rotas",
+      "status": "PASSOU",
+      "actual": "401 corretos: 11/11; desvios: []",
+      "duration_ms": 54,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "PERM-002",
+      "category": "Segurança e Permissões",
+      "feature": "Validação de JWT inválido",
+      "scenario": "Enviar Bearer JWT forjado para GET /me",
+      "expected": "Retornar HTTP 401 com código UNAUTHORIZED",
+      "status": "PASSOU",
+      "actual": "HTTP 401: {\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Invalid or expired token\"}}",
+      "duration_ms": 18,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "PERM-003",
+      "category": "Segurança e Permissões",
+      "feature": "Proteção de ingestão de leads (X-Lead-Token)",
+      "scenario": "Chamar POST /leads sem token e com token inválido",
+      "expected": "Ambos retornarem HTTP 401",
+      "status": "PASSOU",
+      "actual": "sem_token=401, token_invalido=401",
+      "duration_ms": 18,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "PERM-004",
+      "category": "Segurança e Permissões",
+      "feature": "Gate server-side do painel /admin (UI)",
+      "scenario": "Usuário CUSTOMER tenta acessar /admin diretamente",
+      "expected": "Redirecionar server-side para /dashboard sem exibir conteúdo admin",
+      "status": "PASSOU",
+      "actual": "role=CUSTOMER, URL final=http://localhost:3010/dashboard",
+      "duration_ms": 11814,
+      "evidence": [
+        "qa/screenshots/perm_04_admin_gate.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "PERM-005",
+      "category": "Segurança e Permissões",
+      "feature": "Bloqueio RBAC na API /admin/* para CUSTOMER",
+      "scenario": "Usuário CUSTOMER chama 5 rotas /admin/* com JWT válido",
+      "expected": "Backend deve retornar HTTP 403 Forbidden em todas",
+      "status": "PASSOU",
+      "actual": "403 corretos: 5/5; desvios: []",
+      "duration_ms": 976,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "FUNC-001",
+      "category": "Funcionalidades",
+      "feature": "Dashboard e consistência de saldo (API vs UI)",
+      "scenario": "Comparar saldo retornado por GET /me/saldo com o valor exibido no /dashboard",
+      "expected": "Exibir saldo coerente com a API sem erros JS",
+      "status": "PASSOU",
+      "actual": "API /me/saldo (200)={'available': 0, 'reserved': 0, 'total': 0}; UI exibe saldo/pontos=True; page_errors=0",
+      "duration_ms": 2793,
+      "evidence": [
+        "qa/screenshots/func_01_dashboard.png"
+      ],
+      "metrics": {
+        "saldo_api": {
+          "available": 0,
+          "reserved": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "FUNC-002",
+      "category": "Funcionalidades",
+      "feature": "Catálogo Presencial → Detalhe → Agendar",
+      "scenario": "Validar listagem dos serviços presenciais contra GET /servicos e navegar até detalhe e agendamento",
+      "expected": "API retorna serviços, catálogo renderiza, detalhe e tela de agendamento abrem sem erro",
+      "status": "PASSOU",
+      "actual": "API count=12, ui_has_first=True, detail_ok=True, agendar_ok=True",
+      "duration_ms": 8597,
+      "evidence": [
+        "qa/screenshots/func_02_catalogo_presencial.png",
+        "qa/screenshots/func_02b_servico_detalhe.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "FUNC-003",
+      "category": "Funcionalidades",
+      "feature": "Catálogo por Arquivo (File Service)",
+      "scenario": "Validar listagem de serviços de remap por arquivo contra GET /remap-services",
+      "expected": "Renderizar serviços de arquivo coerentes com a API",
+      "status": "PASSOU",
+      "actual": "API count=10, ui_has_first=True",
+      "duration_ms": 2799,
+      "evidence": [
+        "qa/screenshots/func_03_catalogo_arquivo.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "FUNC-004",
+      "category": "Funcionalidades",
+      "feature": "Compra de Pacotes de Pontos (/pontos/comprar)",
+      "scenario": "Validar exibição dos pacotes cadastrados contra GET /pacotes",
+      "expected": "Exibir todos os pacotes ativos da API com nomes e valores coerentes",
+      "status": "PASSOU",
+      "actual": "API pacotes=4, exibidos na UI=4",
+      "duration_ms": 4026,
+      "evidence": [
+        "qa/screenshots/func_04_pontos_comprar.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "FUNC-005",
+      "category": "Funcionalidades",
+      "feature": "Garagem (validação, criação, persistência na UI e exclusão)",
+      "scenario": "Validar rejeição de payload vazio (400), criar carro de teste, confirmar na UI após reload e remover",
+      "expected": "Payload inválido retorna 400; carro criado aparece após reload em /garagem e é removido na limpeza",
+      "status": "PASSOU",
+      "actual": "invalid_rejected=True (HTTP 400), created_id=ad095e03-2ca7-4473-8c50-6b56e4395cb5, persisted_in_ui=True, cleaned_up=True",
+      "duration_ms": 9797,
+      "evidence": [
+        "qa/screenshots/func_05_garagem.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "FUNC-006",
+      "category": "Funcionalidades",
+      "feature": "Perfil do Cliente e Controles LGPD (/perfil)",
+      "scenario": "Carregar dados de perfil, formulários e abrir/fechar modal de consentimentos",
+      "expected": "Renderizar perfil sem erros e permitir interação segura com controles LGPD",
+      "status": "PASSOU",
+      "actual": "inputs=1, buttons=12, modal_consent_interacted=False, page_errors=0",
+      "duration_ms": 2478,
+      "evidence": [
+        "qa/screenshots/func_06_perfil.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "FUNC-007",
+      "category": "Funcionalidades",
+      "feature": "Pedidos (/pedidos) e Histórico Financeiro (/historico)",
+      "scenario": "Carregar listagem de pedidos e extrato de transações (incluindo estado vazio)",
+      "expected": "Ambas páginas renderizam estado válido/vazio sem erros",
+      "status": "PASSOU",
+      "actual": "pedidos_ok=True, historico_ok=True, page_errors=0",
+      "duration_ms": 4793,
+      "evidence": [
+        "qa/screenshots/func_07_pedidos.png",
+        "qa/screenshots/func_07b_historico.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "RESP-001",
+      "category": "Responsividade",
+      "feature": "Tela de Login (/sign-in) em 10 resoluções",
+      "scenario": "Testar /sign-in de 320x568 até 2560x1080 verificando overflow horizontal e cortes",
+      "expected": "Sem overflow horizontal (>2px) ou elementos interativos cortados",
+      "status": "PASSOU",
+      "actual": "Sem problemas de overflow/corte nas 10 resoluções",
+      "duration_ms": 5935,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "RESP-002",
+      "category": "Responsividade",
+      "feature": "Dashboard (/dashboard) em 10 resoluções",
+      "scenario": "Validar /dashboard de 320x568 até 2560x1080",
+      "expected": "Zero overflow horizontal (>2px) e zero elementos interativos cortados",
+      "status": "PASSOU",
+      "actual": "OK nas 10 resoluções (avisos toque: 320x568: 1 alvos <24px, 375x812: 1 alvos <24px, 390x844: 1 alvos <24px)",
+      "duration_ms": 5213,
+      "evidence": [
+        "qa/screenshots/resp_resp-002_mobile_375x812.png"
+      ],
+      "metrics": {
+        "viewports": {
+          "320x568": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 1
+          },
+          "375x812": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 1
+          },
+          "390x844": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 1
+          },
+          "430x932": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 1
+          },
+          "768x1024": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1024x768": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1280x720": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1440x900": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1920x1080": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "2560x1080": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "RESP-003",
+      "category": "Responsividade",
+      "feature": "Catálogo Presencial (/catalogo/presencial) em 10 resoluções",
+      "scenario": "Validar /catalogo/presencial de 320x568 até 2560x1080",
+      "expected": "Zero overflow horizontal (>2px) e zero elementos interativos cortados",
+      "status": "PASSOU",
+      "actual": "OK nas 10 resoluções (avisos toque: 320x568: 1 alvos <24px, 375x812: 1 alvos <24px, 390x844: 1 alvos <24px)",
+      "duration_ms": 5507,
+      "evidence": [
+        "qa/screenshots/resp_resp-003_mobile_375x812.png"
+      ],
+      "metrics": {
+        "viewports": {
+          "320x568": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 1
+          },
+          "375x812": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 1
+          },
+          "390x844": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 1
+          },
+          "430x932": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 1
+          },
+          "768x1024": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1024x768": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1280x720": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1440x900": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1920x1080": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "2560x1080": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "RESP-004",
+      "category": "Responsividade",
+      "feature": "Comprar Pontos (/pontos/comprar) em 10 resoluções",
+      "scenario": "Validar /pontos/comprar de 320x568 até 2560x1080",
+      "expected": "Zero overflow horizontal (>2px) e zero elementos interativos cortados",
+      "status": "PASSOU",
+      "actual": "OK nas 10 resoluções",
+      "duration_ms": 5134,
+      "evidence": [
+        "qa/screenshots/resp_resp-004_mobile_375x812.png"
+      ],
+      "metrics": {
+        "viewports": {
+          "320x568": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "375x812": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "390x844": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "430x932": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "768x1024": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1024x768": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1280x720": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1440x900": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1920x1080": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "2560x1080": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "RESP-005",
+      "category": "Responsividade",
+      "feature": "Perfil (/perfil) em 10 resoluções",
+      "scenario": "Validar /perfil de 320x568 até 2560x1080",
+      "expected": "Zero overflow horizontal (>2px) e zero elementos interativos cortados",
+      "status": "PASSOU",
+      "actual": "OK nas 10 resoluções (avisos toque: 320x568: 2 alvos <24px, 375x812: 2 alvos <24px, 390x844: 2 alvos <24px)",
+      "duration_ms": 5547,
+      "evidence": [
+        "qa/screenshots/resp_resp-005_mobile_375x812.png"
+      ],
+      "metrics": {
+        "viewports": {
+          "320x568": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 2
+          },
+          "375x812": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 2
+          },
+          "390x844": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 2
+          },
+          "430x932": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 2
+          },
+          "768x1024": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1024x768": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1280x720": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1440x900": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "1920x1080": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          },
+          "2560x1080": {
+            "overflowPx": 0,
+            "clipped": 0,
+            "smallTouch": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "A11Y-001",
+      "category": "Acessibilidade",
+      "feature": "Semântica, Landmarks, Headings, Labels e Alt (WCAG 2.2 AA)",
+      "scenario": "Auditar /dashboard, /catalogo/presencial, /pontos/comprar, /garagem, /perfil",
+      "expected": "html[lang], <title>, <main>, <h1>, sem inputs/botões sem label ou imagens sem alt",
+      "status": "PASSOU",
+      "actual": "Todas as checagens automáticas passaram",
+      "duration_ms": 11413,
+      "evidence": [],
+      "metrics": {
+        "pages": {
+          "/dashboard": {
+            "htmlLang": "pt-BR",
+            "title": "Painel · TPC Painel",
+            "hasMain": true,
+            "hasNav": true,
+            "h1Count": 1,
+            "headingCount": 1,
+            "skippedLevels": [],
+            "imgsMissingAltCount": 0,
+            "unlabeledButtons": 0,
+            "unlabeledInputsCount": 0,
+            "unlabeledInputsSample": []
+          },
+          "/catalogo/presencial": {
+            "htmlLang": "pt-BR",
+            "title": "Catálogo presencial · TPC Painel",
+            "hasMain": true,
+            "hasNav": true,
+            "h1Count": 1,
+            "headingCount": 1,
+            "skippedLevels": [],
+            "imgsMissingAltCount": 0,
+            "unlabeledButtons": 0,
+            "unlabeledInputsCount": 0,
+            "unlabeledInputsSample": []
+          },
+          "/pontos/comprar": {
+            "htmlLang": "pt-BR",
+            "title": "Carregar pontos · TPC Painel",
+            "hasMain": true,
+            "hasNav": true,
+            "h1Count": 1,
+            "headingCount": 1,
+            "skippedLevels": [],
+            "imgsMissingAltCount": 0,
+            "unlabeledButtons": 0,
+            "unlabeledInputsCount": 0,
+            "unlabeledInputsSample": []
+          },
+          "/garagem": {
+            "htmlLang": "pt-BR",
+            "title": "Garagem · TPC Painel",
+            "hasMain": true,
+            "hasNav": true,
+            "h1Count": 1,
+            "headingCount": 1,
+            "skippedLevels": [],
+            "imgsMissingAltCount": 0,
+            "unlabeledButtons": 0,
+            "unlabeledInputsCount": 0,
+            "unlabeledInputsSample": []
+          },
+          "/perfil": {
+            "htmlLang": "pt-BR",
+            "title": "Perfil · TPC Painel",
+            "hasMain": true,
+            "hasNav": true,
+            "h1Count": 1,
+            "headingCount": 1,
+            "skippedLevels": [],
+            "imgsMissingAltCount": 0,
+            "unlabeledButtons": 0,
+            "unlabeledInputsCount": 0,
+            "unlabeledInputsSample": []
+          }
+        }
+      }
+    },
+    {
+      "id": "A11Y-002",
+      "category": "Acessibilidade",
+      "feature": "Navegação por Teclado (Tab / Shift+Tab)",
+      "scenario": "Navegar pelos elementos interativos do /dashboard usando Tab e Shift+Tab",
+      "expected": "Foco se move por múltiplos elementos interativos sem armadilha de teclado",
+      "status": "PASSOU",
+      "actual": "Elementos focados distintos em 8 Tabs: 8",
+      "duration_ms": 4110,
+      "evidence": [
+        "qa/screenshots/a11y_02_keyboard_focus.png"
+      ],
+      "metrics": {
+        "focused_sample": [
+          {
+            "tag": "a",
+            "text": "Painel",
+            "outline": "auto",
+            "boxShadow": "none"
+          },
+          {
+            "tag": "a",
+            "text": "Catálogo",
+            "outline": "auto",
+            "boxShadow": "none"
+          },
+          {
+            "tag": "a",
+            "text": "Garagem",
+            "outline": "auto",
+            "boxShadow": "none"
+          },
+          {
+            "tag": "a",
+            "text": "Pedidos",
+            "outline": "auto",
+            "boxShadow": "none"
+          },
+          {
+            "tag": "a",
+            "text": "Histórico",
+            "outline": "auto",
+            "boxShadow": "none"
+          },
+          {
+            "tag": "a",
+            "text": "Perfil",
+            "outline": "auto",
+            "boxShadow": "none"
+          }
+        ]
+      }
+    },
+    {
+      "id": "A11Y-003",
+      "category": "Acessibilidade",
+      "feature": "Suporte a prefers-reduced-motion",
+      "scenario": "Emular prefers-reduced-motion: reduce no /dashboard",
+      "expected": "Página renderiza normalmente sem travamentos ou elementos invisíveis",
+      "status": "PASSOU",
+      "actual": "prefers-reduced-motion ativo=True, conteúdo visível OK",
+      "duration_ms": 3955,
+      "evidence": [
+        "qa/screenshots/a11y_03_reduced_motion.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "PERF-001",
+      "category": "Desempenho",
+      "feature": "Latência da API pública (3 execuções/endpoint)",
+      "scenario": "Medir tempo médio de resposta de /health, /servicos, /remap-services, /pacotes",
+      "expected": "HTTP 200 e tempo médio < 1000ms (incluindo banco na VPS via túnel SSH)",
+      "status": "PASSOU",
+      "actual": "Médias: /health=34.7ms, /servicos=250.3ms, /remap-services=244.7ms, /pacotes=267.7ms",
+      "duration_ms": 2400,
+      "evidence": [],
+      "metrics": {
+        "api_timings": {
+          "/health": {
+            "status": 200,
+            "avg_ms": 34.7,
+            "samples_ms": [
+              92,
+              5,
+              7
+            ]
+          },
+          "/servicos": {
+            "status": 200,
+            "avg_ms": 250.3,
+            "samples_ms": [
+              458,
+              146,
+              147
+            ]
+          },
+          "/remap-services": {
+            "status": 200,
+            "avg_ms": 244.7,
+            "samples_ms": [
+              304,
+              150,
+              280
+            ]
+          },
+          "/pacotes": {
+            "status": 200,
+            "avg_ms": 267.7,
+            "samples_ms": [
+              377,
+              251,
+              175
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PERF-002",
+      "category": "Desempenho",
+      "feature": "Latência da API autenticada",
+      "scenario": "Medir tempo de resposta de /me, /me/saldo, /me/cars, /me/notifications",
+      "expected": "HTTP 200 e latência aceitável",
+      "status": "PASSOU",
+      "actual": "/me=200 (605ms), /me/saldo=200 (286ms), /me/cars=200 (436ms), /me/notifications=200 (717ms)",
+      "duration_ms": 2047,
+      "evidence": [],
+      "metrics": {
+        "auth_api_timings": {
+          "/me": {
+            "status": 200,
+            "ms": 605
+          },
+          "/me/saldo": {
+            "status": 200,
+            "ms": 286
+          },
+          "/me/cars": {
+            "status": 200,
+            "ms": 436
+          },
+          "/me/notifications": {
+            "status": 200,
+            "ms": 717
+          }
+        }
+      }
+    },
+    {
+      "id": "PERF-003",
+      "category": "Desempenho",
+      "feature": "Web Vitals sintéticos (ambiente dev aquecido)",
+      "scenario": "Coletar TTFB, FCP, LCP, CLS e transferência em /dashboard, /catalogo/presencial, /pontos/comprar",
+      "expected": "CLS <= 0.1 e ausência de travamento severo (nota: ambiente next dev)",
+      "status": "PASSOU",
+      "actual": "/dashboard: TTFB=61ms, FCP=92ms, LCP=Nonems, CLS=None, 4KB | /catalogo/presencial: TTFB=23ms, FCP=52ms, LCP=Nonems, CLS=None, 10KB | /pontos/comprar: TTFB=24ms, FCP=60ms, LCP=Nonems, CLS=None, 4KB",
+      "duration_ms": 11826,
+      "evidence": [],
+      "metrics": {
+        "pages": {
+          "/dashboard": {
+            "ttfb_ms": 61,
+            "dom_interactive_ms": 486,
+            "load_ms": 488,
+            "fcp_ms": 92,
+            "lcp_ms": null,
+            "cls": null,
+            "resource_count": 35,
+            "total_transfer_kb": 4,
+            "large_resources": []
+          },
+          "/catalogo/presencial": {
+            "ttfb_ms": 23,
+            "dom_interactive_ms": 455,
+            "load_ms": 470,
+            "fcp_ms": 52,
+            "lcp_ms": null,
+            "cls": null,
+            "resource_count": 44,
+            "total_transfer_kb": 10,
+            "large_resources": []
+          },
+          "/pontos/comprar": {
+            "ttfb_ms": 24,
+            "dom_interactive_ms": 361,
+            "load_ms": 362,
+            "fcp_ms": 60,
+            "lcp_ms": null,
+            "cls": null,
+            "resource_count": 32,
+            "total_transfer_kb": 4,
+            "large_resources": []
+          }
+        }
+      }
+    },
+    {
+      "id": "INT-001",
+      "category": "Integrações e APIs",
+      "feature": "Contrato uniforme de erros e CORS da API",
+      "scenario": "Verificar formato { error: { code, message } } em 401/404 e preflight CORS",
+      "expected": "Respostas de erro estruturadas e preflight CORS permitido para localhost:3010",
+      "status": "PASSOU",
+      "actual": "404_contract=True (HTTP 404), 401_contract=True (HTTP 401), cors_preflight=204",
+      "duration_ms": 498,
+      "evidence": [],
+      "metrics": {}
+    },
+    {
+      "id": "INT-002",
+      "category": "Integrações e APIs",
+      "feature": "Resiliência da UI a HTTP 500 e falha de rede (simulado)",
+      "scenario": "Interceptar chamadas client-side à API com 500 e abort de rede",
+      "expected": "Interface permanece funcional sem tela branca nem unhandled pageerror",
+      "status": "PASSOU",
+      "actual": "crashed_500=False (body_len=298), crashed_offline=False (body_len=2129), page_errors=0",
+      "duration_ms": 8940,
+      "evidence": [
+        "qa/screenshots/int_02_simulated_500_garagem.png"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "EXP-001",
+      "category": "Exploratório e Edge Cases",
+      "feature": "Alternância rápida de rotas, caracteres especiais/XSS e hidratação",
+      "scenario": "Alternar rapidamente entre 9 rotas, testar caracteres especiais/XSS em busca e monitorar console/pageerror",
+      "expected": "Sem alerta XSS, sem pageerror e sem erros de hidratação React",
+      "status": "PASSOU",
+      "actual": "xss_triggered=False, input_tested=True, page_errors=0, hydration_errors=0, console_errors=0, http_errors=0",
+      "duration_ms": 13150,
+      "evidence": [],
+      "metrics": {
+        "page_errors": [],
+        "hydration_errors": [],
+        "console_errors": [],
+        "http_errors": []
+      }
+    }
+  ]
+}
