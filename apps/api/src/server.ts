@@ -5,6 +5,8 @@ import Fastify, { type FastifyInstance } from 'fastify'
 
 // Side-effect: registra o job de email no registry do BullMQ.
 import './emails/jobs.js'
+import { startEmailRelay } from './emails/outbox.js'
+import { closeQueue } from './lib/queue.js'
 
 import {
   EXECUTE_ACCOUNT_DELETION_JOB,
@@ -17,6 +19,8 @@ import { env } from './lib/env.js'
 import authPlugin from './plugins/auth.js'
 import errorPlugin from './plugins/error.js'
 import prismaPlugin from './plugins/prisma.js'
+import rateLimitPlugin from './plugins/rate-limit.js'
+import { crmRoutes } from './routes/admin/crm.js'
 import { adminLeadsRoutes } from './routes/admin/leads.js'
 import { adminRemapOrdersRoutes } from './routes/admin/remap-orders.js'
 import { adminSolicitacoesRoutes } from './routes/admin/solicitacoes.js'
@@ -43,7 +47,11 @@ import { webhookRoutes } from './routes/webhooks.js'
 
 export const buildServer = async (): Promise<FastifyInstance> => {
   const app = Fastify({
+    trustProxy: env.API_TRUSTED_PROXIES.length ? env.API_TRUSTED_PROXIES : false,
     logger: {
+      serializers: {
+        req: (req) => ({ method: req.method, url: req.url?.split('?')[0] }),
+      },
       level: env.NODE_ENV === 'production' ? 'info' : 'debug',
       transport:
         env.NODE_ENV === 'development'
@@ -62,7 +70,9 @@ export const buildServer = async (): Promise<FastifyInstance> => {
     maxAge: 7200,
   })
   await app.register(prismaPlugin)
+  app.addHook('onClose', closeQueue)
   await app.register(authPlugin)
+  await app.register(rateLimitPlugin)
 
   await app.register(healthRoutes)
   await app.register(meRoutes)
@@ -81,6 +91,7 @@ export const buildServer = async (): Promise<FastifyInstance> => {
   await app.register(adminRemapOrdersRoutes)
   await app.register(leadsRoutes)
   await app.register(adminLeadsRoutes)
+  await app.register(crmRoutes)
   await app.register(adminUsersRoutes)
   await app.register(adminServicesRoutes)
   await app.register(adminRemapServicesRoutes)
@@ -97,17 +108,25 @@ const start = async () => {
   // Workers do BullMQ rodam no mesmo processo do Fastify por enquanto. Quando
   // formos pra prod (Railway), separar em service dedicado.
   const worker = startNotificationsWorker()
-  app.addHook('onClose', async () => {
+  const stopRelay = startEmailRelay(app)
+  const installSchedules = async () => {
+    await scheduleRepeatable(EXPIRE_RESERVATION_JOB, 60 * 60 * 1000)
+    await scheduleCron(EXECUTE_ACCOUNT_DELETION_JOB, '0 3 * * *')
+  }
+  let scheduleRetry: ReturnType<typeof setTimeout> | undefined
+  const scheduleJobs = () => {
+    void installSchedules().catch((err) => {
+      app.log.warn({ err }, 'could not register scheduled jobs; will retry')
+      scheduleRetry = setTimeout(scheduleJobs, 30_000)
+      scheduleRetry.unref()
+    })
+  }
+  app.addHook('preClose', async () => {
+    clearTimeout(scheduleRetry)
+    await stopRelay()
     await worker.close()
   })
-
-  // Job recorrente: expira Reservations PENDENTE > 24h. Idempotente, remove
-  // schedule anterior antes de adicionar.
-  await scheduleRepeatable(EXPIRE_RESERVATION_JOB, 60 * 60 * 1000)
-
-  // LGPD: roda 1x por dia (3h UTC = 0h Brasília no horário padrão) pra
-  // executar AccountDeletion vencidas. Cron evita janelas de tráfego.
-  await scheduleCron(EXECUTE_ACCOUNT_DELETION_JOB, '0 3 * * *')
+  scheduleJobs()
 
   try {
     await app.listen({ host: env.API_HOST, port: env.PORT ?? env.API_PORT })

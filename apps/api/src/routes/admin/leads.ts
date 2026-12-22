@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { LeadStatus, Role } from '@tpc/db'
 import { listLeadsQuerySchema, replyToLeadSchema } from '@tpc/lib/validators'
 
-import { queueEmail } from '../../emails/jobs.js'
+import { saveEmail } from '../../emails/outbox.js'
 import {
   BusinessError,
   NotFoundError,
@@ -30,12 +30,19 @@ export const adminLeadsRoutes: FastifyPluginAsync = async (app) => {
 
       // Cursor pagination por id. `take: limit + 1` pra detectar se tem
       // próxima página sem segunda query.
-      const rows = await app.prisma.lead.findMany({
-        where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-        ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
-      })
+      const [rows, totals] = await Promise.all([
+        app.prisma.lead.findMany({
+          where,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: limit + 1,
+          ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+          select: {
+            id: true, name: true, email: true, phone: true, vehicle: true, year: true,
+            message: true, status: true, createdAt: true, repliedAt: true,
+          },
+        }),
+        app.prisma.lead.groupBy({ by: ['status'], _count: { _all: true } }),
+      ])
 
       const hasMore = rows.length > limit
       const items = (hasMore ? rows.slice(0, limit) : rows).map((l) => ({
@@ -51,24 +58,15 @@ export const adminLeadsRoutes: FastifyPluginAsync = async (app) => {
         repliedAt: l.repliedAt?.toISOString() ?? null,
       }))
 
-      // Conta total por status pra renderizar tabs com badge. Apenas 3
-      // counts, faz em paralelo.
-      const [newCount, repliedCount, archivedCount] = await Promise.all([
-        app.prisma.lead.count({ where: { status: LeadStatus.NEW } }),
-        app.prisma.lead.count({ where: { status: LeadStatus.REPLIED } }),
-        app.prisma.lead.count({ where: { status: LeadStatus.ARCHIVED } }),
-      ])
+      const counts = { NEW: 0, REPLIED: 0, ARCHIVED: 0 }
+      for (const total of totals) counts[total.status] = total._count._all
 
       const nextCursor = hasMore ? items[items.length - 1]?.id ?? null : null
 
       return {
         items,
         nextCursor,
-        counts: {
-          NEW: newCount,
-          REPLIED: repliedCount,
-          ARCHIVED: archivedCount,
-        },
+        counts,
       }
     },
   )
@@ -122,40 +120,32 @@ export const adminLeadsRoutes: FastifyPluginAsync = async (app) => {
       const { id } = idParamsSchema.parse(request.params)
       const { message } = replyToLeadSchema.parse(request.body)
 
-      const lead = await app.prisma.lead.findUnique({ where: { id } })
-      if (!lead) throw new NotFoundError('Lead')
-
-      if (lead.status !== LeadStatus.NEW) {
-        throw new BusinessError(
-          'LEAD_ALREADY_REPLIED',
-          'Esse lead já foi respondido ou arquivado.',
-        )
-      }
-
-      const updated = await app.prisma.lead.update({
-        where: { id },
-        data: {
-          status: LeadStatus.REPLIED,
-          replyMessage: message,
-          repliedAt: new Date(),
-          repliedByUserId: staff.id,
-        },
-      })
-
-      // Best-effort: lead já está REPLIED no DB, se enqueue falhar admin
-      // pode reenviar manualmente (V2). Log fica como audit.
-      try {
-        await queueEmail({
-          kind: 'leadResponse',
-          to: updated.email,
-          props: {
-            recipientName: updated.name,
-            message,
+      const updated = await app.prisma.$transaction(async (tx) => {
+        const result = await tx.lead.updateMany({
+          where: { id, status: LeadStatus.NEW },
+          data: {
+            status: LeadStatus.REPLIED,
+            replyMessage: message,
+            repliedAt: new Date(),
+            repliedByUserId: staff.id,
           },
         })
-      } catch (err) {
-        request.log.error({ err, leadId: updated.id }, 'failed to enqueue lead response')
-      }
+        const lead = await tx.lead.findUnique({
+          where: { id },
+          select: { id: true, email: true, name: true, status: true, replyMessage: true, repliedAt: true },
+        })
+        if (!lead) throw new NotFoundError('Lead')
+        if (!result.count) {
+          throw new BusinessError('LEAD_ALREADY_REPLIED', 'Esse lead já foi respondido ou arquivado.')
+        }
+
+        await saveEmail(tx, `lead-response-${id}`, {
+          kind: 'leadResponse',
+          to: lead.email,
+          props: { recipientName: lead.name, message },
+        })
+        return lead
+      })
 
       return {
         lead: {
@@ -175,24 +165,17 @@ export const adminLeadsRoutes: FastifyPluginAsync = async (app) => {
     async (request) => {
       const { id } = idParamsSchema.parse(request.params)
 
-      const lead = await app.prisma.lead.findUnique({ where: { id } })
-      if (!lead) throw new NotFoundError('Lead')
-
-      if (lead.status !== LeadStatus.NEW) {
-        throw new BusinessError(
-          'INVALID_TRANSITION',
-          'Só leads novos podem ser arquivados.',
-        )
-      }
-
-      const updated = await app.prisma.lead.update({
-        where: { id },
+      const result = await app.prisma.lead.updateMany({
+        where: { id, status: LeadStatus.NEW },
         data: { status: LeadStatus.ARCHIVED },
       })
-
-      return {
-        lead: { id: updated.id, status: updated.status },
+      if (!result.count) {
+        const existing = await app.prisma.lead.findUnique({ where: { id }, select: { id: true } })
+        if (!existing) throw new NotFoundError('Lead')
+        throw new BusinessError('INVALID_TRANSITION', 'Só leads novos podem ser arquivados.')
       }
+
+      return { lead: { id, status: LeadStatus.ARCHIVED } }
     },
   )
 }

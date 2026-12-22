@@ -41,21 +41,24 @@ export const useApi = () => {
   const clerk = useClerk()
 
   const request = useCallback(
-    async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+    async <T>(method: string, path: string, body?: unknown, options?: { idempotencyKey?: string; signal?: AbortSignal }): Promise<T> => {
       const token = await getToken()
       // Content-Type só quando há body: Fastify rejeita request com
       // Content-Type: application/json mas body vazio (acontecia em DELETEs
       // e POSTs sem payload, dando 400 "Body cannot be empty").
       const hasBody = body !== undefined
+      const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
       const headers: Record<string, string> = {
         Accept: 'application/json',
-        ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+        ...(options?.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
+        ...(hasBody && !isFormData ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       }
       const res = await fetch(`${apiBase}${path}`, {
         method,
         headers,
-        body: hasBody ? JSON.stringify(body) : undefined,
+        signal: options?.signal,
+        body: !hasBody ? undefined : isFormData ? body : JSON.stringify(body),
       })
 
       if (!res.ok) {
@@ -95,8 +98,8 @@ export const useApi = () => {
   // dentro de uma sessão Clerk), então o objeto fica estável tb.
   return useMemo(
     () => ({
-      get: <T,>(path: string) => request<T>('GET', path),
-      post: <T,>(path: string, body?: unknown) => request<T>('POST', path, body),
+      get: <T,>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, { signal }),
+      post: <T,>(path: string, body?: unknown, options?: { idempotencyKey?: string; signal?: AbortSignal }) => request<T>('POST', path, body, options),
       put: <T,>(path: string, body?: unknown) => request<T>('PUT', path, body),
       patch: <T,>(path: string, body?: unknown) => request<T>('PATCH', path, body),
       del: <T,>(path: string) => request<T>('DELETE', path),

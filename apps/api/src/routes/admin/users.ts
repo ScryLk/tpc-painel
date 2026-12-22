@@ -10,6 +10,7 @@ import {
 
 import { queueEmail, siteUrl } from '../../emails/jobs.js'
 import { clerk } from '../../lib/clerk.js'
+import { invalidateAuthUserCache } from '../../plugins/auth.js'
 import {
   BusinessError,
   ConflictError,
@@ -272,6 +273,7 @@ export const adminUsersRoutes: FastifyPluginAsync = async (app) => {
         where: { id },
         data: { role },
       })
+      invalidateAuthUserCache(id)
 
       request.log.warn(
         {

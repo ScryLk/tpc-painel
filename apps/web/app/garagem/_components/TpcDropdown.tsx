@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { cn } from '@tpc/ui'
 
@@ -11,8 +11,8 @@ export interface TpcDropdownOption {
 }
 
 interface TpcDropdownProps {
-  ariaLabel: string
-  placeholder: string
+  ariaLabel?: string
+  placeholder?: string
   value: string
   options: TpcDropdownOption[]
   onChange: (value: string) => void
@@ -22,8 +22,8 @@ interface TpcDropdownProps {
 }
 
 export const TpcDropdown = ({
-  ariaLabel,
-  placeholder,
+  ariaLabel = 'Selecionar opção',
+  placeholder = 'Selecione…',
   value,
   options,
   onChange,
@@ -34,6 +34,8 @@ export const TpcDropdown = ({
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [activeIdx, setActiveIdx] = useState(-1)
+  const listId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -52,6 +54,8 @@ export const TpcDropdown = ({
     }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault()
+        triggerRef.current?.focus()
         e.stopPropagation()
         setOpen(false)
       }
@@ -69,7 +73,8 @@ export const TpcDropdown = ({
       setQuery('')
       setActiveIdx(-1)
       if (searchable) {
-        requestAnimationFrame(() => searchRef.current?.focus())
+        const frame = requestAnimationFrame(() => searchRef.current?.focus())
+        return () => cancelAnimationFrame(frame)
       }
     }
   }, [open, searchable])
@@ -77,6 +82,7 @@ export const TpcDropdown = ({
   const select = (val: string) => {
     onChange(val)
     setOpen(false)
+    triggerRef.current?.focus()
   }
 
   const handleKeyNav = (e: React.KeyboardEvent) => {
@@ -93,7 +99,10 @@ export const TpcDropdown = ({
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setActiveIdx((i) => Math.max(0, i - 1))
-    } else if (e.key === 'Enter' && activeIdx >= 0 && filtered[activeIdx]) {
+    } else if (e.key === 'Enter' && e.target === searchRef.current) {
+      e.preventDefault()
+      if (filtered[activeIdx]) select(filtered[activeIdx].value)
+    } else if (e.key === 'Enter' && e.target === triggerRef.current && filtered[activeIdx]) {
       e.preventDefault()
       select(filtered[activeIdx].value)
     }
@@ -104,12 +113,14 @@ export const TpcDropdown = ({
       <button
         type="button"
         role="combobox"
+        ref={triggerRef}
+        aria-controls={open ? listId : undefined}
         aria-label={ariaLabel}
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border bg-[#060606] px-4 py-3.5 text-left transition outline-none',
+          'flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border bg-[#060606] px-4 py-3.5 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-tpc-text',
           numeric && 'tpc-num text-lg',
           !numeric && 'text-base',
           open
@@ -120,7 +131,7 @@ export const TpcDropdown = ({
         <span
           className={cn(
             'truncate',
-            selectedOption ? 'font-medium text-tpc-text' : 'text-tpc-text-tertiary',
+            selectedOption ? 'font-medium text-tpc-text' : 'text-[#aaa]',
           )}
         >
           {selectedOption ? selectedOption.label : placeholder}
@@ -146,8 +157,6 @@ export const TpcDropdown = ({
 
       {open && (
         <div
-          role="listbox"
-          aria-label={ariaLabel}
           className="mt-2 overflow-hidden rounded-xl border border-tpc-red/50 bg-[#050505] shadow-[0_18px_48px_rgba(0,0,0,0.9),0_0_24px_rgba(225,38,28,0.14)]"
         >
           {searchable && (
@@ -177,12 +186,12 @@ export const TpcDropdown = ({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="w-full bg-transparent text-sm text-tpc-text placeholder:text-tpc-text-tertiary focus:outline-none"
+                className="w-full bg-transparent text-sm text-tpc-text placeholder:text-[#999] focus:outline-none"
               />
             </div>
           )}
 
-          <div className="tpc-scroll max-h-56 overflow-y-auto py-1">
+          <div id={listId} role="listbox" aria-label={ariaLabel} className="tpc-scroll max-h-56 overflow-y-auto py-1">
             {filtered.length === 0 ? (
               <div className="px-4 py-3 text-xs text-tpc-text-tertiary">
                 Nenhum resultado encontrado.
@@ -203,7 +212,7 @@ export const TpcDropdown = ({
                       'flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left text-sm transition',
                       numeric && !opt.accent && 'tpc-num text-[15px]',
                       opt.accent &&
-                        'mt-1 border-t border-tpc-red/20 font-medium text-tpc-red hover:bg-tpc-red/12',
+                        'mt-1 border-t border-tpc-red/20 font-medium text-[#ff8279] hover:bg-tpc-red/12',
                       !opt.accent &&
                         isSelected &&
                         'bg-tpc-red/15 font-semibold text-tpc-text',

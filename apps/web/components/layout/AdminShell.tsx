@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { TPCLogo, cn } from '@tpc/ui'
+import { TaskReminders } from '../crm/TaskReminders'
 
 interface AdminShellProps {
   breadcrumbs?: string[]
@@ -13,25 +14,46 @@ interface AdminShellProps {
   children: ReactNode
 }
 
-type AdminIcon = 'inbox' | 'users' | 'tool' | 'package' | 'megaphone'
+type AdminIcon =
+  'calendar' | 'overview' | 'crm' | 'inbox' | 'users' | 'tool' | 'package' | 'megaphone'
 
-const NAV_ITEMS: Array<{
+interface NavItem {
   id: string
   label: string
   href: string
   icon: AdminIcon
-}> = [
-  { id: 'leads', label: 'Leads', href: '/admin/leads', icon: 'inbox' },
-  { id: 'usuarios', label: 'Usuários', href: '/admin/usuarios', icon: 'users' },
-  { id: 'servicos', label: 'Serviços', href: '/admin/servicos', icon: 'tool' },
-  { id: 'pacotes', label: 'Pacotes', href: '/admin/pacotes', icon: 'package' },
-  { id: 'marketing', label: 'Marketing', href: '/admin/marketing', icon: 'megaphone' },
+}
+
+const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+  {
+    title: 'CRM',
+    items: [
+      { id: 'resumo', label: 'Início', href: '/admin/resumo', icon: 'overview' },
+      { id: 'crm', label: 'Oportunidades', href: '/admin/crm', icon: 'crm' },
+      { id: 'leads', label: 'Atendimentos', href: '/admin/leads', icon: 'inbox' },
+      { id: 'agenda', label: 'Agenda da oficina', href: '/admin/agenda', icon: 'calendar' },
+    ],
+  },
+  {
+    title: 'Administração',
+    items: [
+      { id: 'usuarios', label: 'Usuários', href: '/admin/usuarios', icon: 'users' },
+      { id: 'marketing', label: 'Marketing', href: '/admin/marketing', icon: 'megaphone' },
+    ],
+  },
+  {
+    title: 'Painel de pontos',
+    items: [
+      { id: 'servicos', label: 'Serviços', href: '/admin/servicos', icon: 'tool' },
+      { id: 'pacotes', label: 'Pacotes', href: '/admin/pacotes', icon: 'package' },
+    ],
+  },
 ]
 
 export const AdminShell = ({ breadcrumbs = ['Admin'], user, children }: AdminShellProps) => {
   useSessionInvalidationGuard()
   return (
-    <div className="flex h-screen w-full bg-tpc-bg text-tpc-text">
+    <div className="tpc-panel flex h-dvh w-full bg-tpc-bg text-tpc-text">
       <AdminSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminTopBar breadcrumbs={breadcrumbs} user={user} />
@@ -56,31 +78,65 @@ const useSessionInvalidationGuard = () => {
   }, [isLoaded, isSignedIn, clerk])
 }
 
-const AdminSidebar = () => {
+const AdminSidebar = ({ close }: { close?: () => void }) => {
   const pathname = usePathname() ?? ''
   return (
-    <aside className="hidden h-full w-[240px] flex-shrink-0 flex-col border-r border-tpc-border bg-tpc-bg py-5 lg:flex">
+    <aside
+      className={cn(
+        'h-full w-[240px] flex-shrink-0 flex-col overflow-y-auto border-r border-tpc-border bg-tpc-surface py-5',
+        close ? 'flex' : 'hidden lg:flex',
+      )}
+    >
       <div className="flex items-center justify-between border-b border-tpc-border px-5 pb-5">
-        <TPCLogo size={48} />
-        <span className="rounded-md border border-tpc-red/40 bg-tpc-red/10 px-2 py-[3px] font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-tpc-red">
-          Admin
-        </span>
+        <TPCLogo size={40} />
+        {close ? (
+          <button
+            type="button"
+            aria-label="Fechar navegação"
+            onClick={close}
+            className="grid size-10 place-items-center rounded-lg hover:bg-tpc-elevated"
+          >
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            >
+              <path d="M6 6l12 12M6 18 18 6" />
+            </svg>
+          </button>
+        ) : (
+          <span className="rounded-md border border-tpc-red/40 bg-tpc-red/10 px-2 py-[3px] font-mono text-xs font-bold uppercase tracking-[0.05em] text-[#ff786e]">
+            Admin
+          </span>
+        )}
       </div>
 
-      <nav className="flex flex-1 flex-col gap-0.5 px-3 py-3.5">
-        {NAV_ITEMS.map((item) => (
-          <SideNavItem
-            key={item.id}
-            item={item}
-            active={pathname === item.href || pathname.startsWith(item.href + '/')}
-          />
+      <nav className="tpc-scroll flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-3">
+        {NAV_GROUPS.map(({ title, items }) => (
+          <div key={title} className="mb-5">
+            <h2 className="px-3 py-2 font-mono text-xs font-medium uppercase tracking-widest text-[#999]">
+              {title}
+            </h2>
+            {items.map((item) => (
+              <SideNavItem
+                key={item.id}
+                item={item}
+                close={close}
+                active={pathname === item.href || pathname.startsWith(item.href + '/')}
+              />
+            ))}
+          </div>
         ))}
       </nav>
 
       <div className="border-t border-tpc-border px-5 py-3">
         <Link
           href="/dashboard"
-          className="flex items-center gap-2 text-[11px] text-tpc-text-tertiary transition hover:text-tpc-text"
+          className="flex items-center gap-2 text-xs text-tpc-text-secondary transition hover:text-tpc-text"
         >
           <svg
             width="11"
@@ -95,7 +151,7 @@ const AdminSidebar = () => {
           >
             <path d="M15 18l-6-6 6-6" />
           </svg>
-          Voltar pro painel cliente
+          Painel de pontos
         </Link>
       </div>
     </aside>
@@ -105,18 +161,22 @@ const AdminSidebar = () => {
 const SideNavItem = ({
   item,
   active,
+  close,
 }: {
-  item: (typeof NAV_ITEMS)[number]
+  close?: () => void
+  item: NavItem
   active: boolean
 }) => {
   return (
     <Link
       href={item.href}
+      aria-current={active ? 'page' : undefined}
+      onClick={close}
       className={cn(
-        'flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition',
+        'flex items-center gap-2.5 rounded-lg px-3 py-3 lg:py-2.5 text-[13px] font-medium transition',
         active
-          ? 'bg-tpc-red/12 text-tpc-text'
-          : 'text-tpc-text-secondary hover:bg-tpc-elevated hover:text-tpc-text',
+          ? 'bg-tpc-red/12 text-tpc-text [&>svg]:text-[#ff7268]'
+          : 'text-[#aaa] hover:bg-tpc-elevated hover:text-tpc-text',
       )}
     >
       <NavIcon kind={item.icon} />
@@ -136,6 +196,28 @@ const NavIcon = ({ kind }: { kind: AdminIcon }) => {
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': true,
+  }
+  if (kind === 'calendar')
+    return (
+      <svg {...common}>
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M7 3v4m10-4v4M3 10h18M8 15h3" />
+      </svg>
+    )
+  if (kind === 'overview') {
+    return (
+      <svg {...common}>
+        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+      </svg>
+    )
+  }
+  if (kind === 'crm') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="3" width="18" height="18" rx="3" />
+        <path d="M8 8v8m4-8v4m4-4v6" />
+      </svg>
+    )
   }
   if (kind === 'inbox') {
     return (
@@ -191,14 +273,44 @@ const AdminTopBar = ({
   breadcrumbs: string[]
   user?: AdminShellProps['user']
 }) => {
+  const menu = useRef<HTMLDialogElement>(null)
   return (
-    <header className="flex h-[58px] flex-shrink-0 items-center justify-between border-b border-tpc-border bg-tpc-bg px-5">
-      <div className="flex items-center gap-2 text-[13px]">
+    <header className="flex h-[58px] flex-shrink-0 items-center justify-between border-b border-tpc-border bg-tpc-bg px-3 sm:px-5">
+      <div className="flex min-w-0 items-center gap-2 text-[13px]">
+        <button
+          type="button"
+          aria-label="Abrir navegação"
+          aria-haspopup="dialog"
+          className="grid size-10 shrink-0 place-items-center lg:hidden"
+          onClick={() => menu.current?.showModal()}
+        >
+          <svg
+            aria-hidden
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+        <dialog
+          ref={menu}
+          aria-label="Navegação administrativa"
+          className="m-0 h-dvh max-h-none max-w-full bg-tpc-bg text-tpc-text backdrop:bg-black/70"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) menu.current?.close()
+          }}
+        >
+          <AdminSidebar close={() => menu.current?.close()} />
+        </dialog>
         {breadcrumbs.map((crumb, i) => (
-          <span key={crumb} className="flex items-center gap-2">
+          <span key={crumb} className="flex min-w-0 items-center gap-2">
             {i > 0 && <span className="text-tpc-text-tertiary">/</span>}
             <span
               className={cn(
+                'truncate',
                 i === breadcrumbs.length - 1
                   ? 'font-semibold tracking-tight text-tpc-text'
                   : 'text-tpc-text-secondary',
@@ -210,16 +322,12 @@ const AdminTopBar = ({
         ))}
       </div>
 
-      {user && <AdminUserMenu user={user} />}
+      {user && <div className="flex shrink-0 items-center gap-1"><TaskReminders /><AdminUserMenu user={user} /></div>}
     </header>
   )
 }
 
-const AdminUserMenu = ({
-  user,
-}: {
-  user: NonNullable<AdminShellProps['user']>
-}) => {
+const AdminUserMenu = ({ user }: { user: NonNullable<AdminShellProps['user']> }) => {
   const clerk = useClerk()
   const [open, setOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -251,17 +359,17 @@ const AdminUserMenu = ({
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        aria-label="Abrir menu da conta"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'flex cursor-pointer items-center gap-2 rounded-full px-1 py-1 text-[12px] text-tpc-text-secondary transition',
+          'flex min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-1 py-1 text-[12px] text-tpc-text-secondary transition',
           open ? 'bg-tpc-elevated' : 'hover:bg-tpc-elevated',
         )}
       >
-        <span className="pl-2">{user.firstName}</span>
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-tpc-elevated text-[11px] font-semibold text-tpc-text">
+        <span className="sr-only">Abrir menu da conta de </span>
+        <span className="hidden max-w-32 truncate pl-2 sm:block">{user.firstName}</span>
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-tpc-elevated text-xs font-semibold text-tpc-text">
           {user.initials}
         </div>
       </button>
@@ -299,7 +407,7 @@ const AdminUserMenu = ({
             role="menuitem"
             onClick={handleSignOut}
             disabled={signingOut}
-            className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-tpc-text-secondary transition hover:bg-tpc-surface hover:text-tpc-red disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-[13px] text-tpc-text-secondary transition hover:bg-tpc-surface hover:text-tpc-accent disabled:cursor-not-allowed disabled:opacity-60"
           >
             <svg
               width="14"

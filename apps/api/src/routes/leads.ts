@@ -1,103 +1,97 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import type { FastifyPluginAsync } from 'fastify'
+import { z } from 'zod'
 
+import { Prisma } from '@tpc/db'
 import { createLeadSchema } from '@tpc/lib/validators'
 
-import { queueEmail, siteUrl } from '../emails/jobs.js'
+import { siteUrl } from '../emails/jobs.js'
+import { saveEmail } from '../emails/outbox.js'
 import { env } from '../lib/env.js'
-import { UnauthorizedError } from '../lib/errors.js'
+import { ConflictError, UnauthorizedError } from '../lib/errors.js'
 
-const LEAD_TOKEN_HEADER = 'x-lead-token'
-const IDEMPOTENCY_HEADER = 'idempotency-key'
-const IDEMPOTENCY_WINDOW_HOURS = 24
+const idempotencySchema = z.string().trim().min(1).max(140).optional()
+
+const selection = {
+  id: true, name: true, email: true, phone: true, vehicle: true, year: true, message: true,
+} as const
+
+const digest = (value: string) => createHash('sha256').update(value).digest()
 
 export const leadsRoutes: FastifyPluginAsync = async (app) => {
-  // POST /leads (público)
-  // Endpoint da landing externa. Token compartilhado + Zod validam payload.
-  app.post('/leads', async (request, reply) => {
-    // Gate por token compartilhado. Em dev sem LEADS_INGEST_TOKEN configurado,
-    // bloqueia tudo (fail-closed). Quem testa local seta o token no .env.
-    const expected = env.LEADS_INGEST_TOKEN
-    const received = request.headers[LEAD_TOKEN_HEADER]
-    if (!expected || received !== expected) {
-      throw new UnauthorizedError('Invalid lead token')
+  app.post('/leads', {
+    bodyLimit: 32_768,
+    onRequest: async (request) => {
+      const token = request.headers['x-lead-token']
+      if (!env.LEADS_INGEST_TOKEN || typeof token !== 'string' ||
+          !timingSafeEqual(digest(token), digest(env.LEADS_INGEST_TOKEN))) {
+        throw new UnauthorizedError('Token de integração inválido.')
+      }
+    },
+  }, async (request, reply) => {
+    const body = createLeadSchema.parse(request.body)
+    const idempotencyKey = idempotencySchema.parse(request.headers['idempotency-key'])
+    const fields = {
+      name: body.name,
+      email: body.email,
+      phone: body.phone || null,
+      vehicle: body.vehicle || null,
+      year: body.year || null,
+      message: body.message ?? '',
     }
 
-    const body = createLeadSchema.parse(request.body)
-
-    // Strings vazias normalizadas pra null antes de gravar (Zod só faz
-    // .or(z.literal('')) pra aceitar strings vazias da landing).
-    const phone = body.phone || null
-    const vehicle = body.vehicle || null
-    const year = body.year || null
-
-    const idempotencyKey =
-      typeof request.headers[IDEMPOTENCY_HEADER] === 'string'
-        ? (request.headers[IDEMPOTENCY_HEADER] as string)
-        : null
-
-    // Idempotência: reenvio do mesmo form (network retry, double click)
-    // retorna o lead anterior. Janela de 24h, depois trata como novo lead.
-    if (idempotencyKey) {
+    // A mesma verificação vale quando outra instância vence a corrida pelo índice único.
+    const findReplay = async (key: string) => {
       const existing = await app.prisma.lead.findUnique({
-        where: { idempotencyKey },
+        where: { idempotencyKey: key }, select: selection,
       })
-      if (existing) {
-        const ageMs = Date.now() - existing.createdAt.getTime()
-        if (ageMs < IDEMPOTENCY_WINDOW_HOURS * 60 * 60 * 1000) {
-          reply.status(200)
-          return { ok: true, leadId: existing.id, idempotent: true }
+      if (!existing) return null
+      for (const field of Object.keys(fields) as (keyof typeof fields)[]) {
+        if (existing[field] !== fields[field]) {
+          throw new ConflictError('LEAD_KEY_REUSED', 'Esta tentativa pertence a outra solicitação.')
         }
       }
+      return { ok: true, leadId: existing.id, idempotent: true }
+    }
+    if (idempotencyKey) {
+      const existing = await findReplay(idempotencyKey)
+      if (existing) return existing
     }
 
-    const ipAddress = request.ip ?? null
-    const userAgent =
-      typeof request.headers['user-agent'] === 'string'
-        ? request.headers['user-agent']
-        : null
-
-    const lead = await app.prisma.lead.create({
-      data: {
-        name: body.name,
-        email: body.email,
-        phone,
-        vehicle,
-        year,
-        message: body.message,
-        ipAddress,
-        userAgent,
-        idempotencyKey,
-      },
-    })
-
-    // Enfileira notificação pro admin. Best-effort: se enqueue falhar, lead
-    // já está salvo, admin pode ver no painel mesmo sem o email.
-    if (env.ADMIN_EMAIL) {
-      try {
-        await queueEmail({
-          kind: 'leadAdminNotification',
-          to: env.ADMIN_EMAIL,
-          props: {
-            name: lead.name,
-            email: lead.email,
-            phone: lead.phone,
-            vehicle: lead.vehicle,
-            year: lead.year,
-            message: lead.message,
-            adminUrl: `${siteUrl().replace(/\/$/, '')}/admin/leads/${lead.id}`,
+    try {
+      const lead = await app.prisma.$transaction(async (tx) => {
+        const entry = await tx.lead.create({
+          data: {
+            ...fields,
+            ipAddress: request.ip,
+            userAgent: request.headers['user-agent'] ?? null,
+            idempotencyKey,
           },
         })
-      } catch (err) {
-        request.log.error({ err, leadId: lead.id }, 'failed to enqueue admin notification')
+        if (env.ADMIN_EMAIL) {
+          await saveEmail(tx, `lead-created-${entry.id}`, {
+            kind: 'leadAdminNotification',
+            to: env.ADMIN_EMAIL,
+            props: {
+              name: entry.name,
+              email: entry.email,
+              phone: entry.phone,
+              vehicle: entry.vehicle,
+              year: entry.year,
+              message: entry.message,
+              adminUrl: `${siteUrl().replace(/\/$/, '')}/admin/leads/${entry.id}`,
+            },
+          })
+        }
+        return entry
+      })
+      return reply.code(201).send({ ok: true, leadId: lead.id })
+    } catch (err) {
+      if (idempotencyKey && err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        const winner = await findReplay(idempotencyKey)
+        if (winner) return winner
       }
-    } else {
-      request.log.warn(
-        { leadId: lead.id },
-        'ADMIN_EMAIL not configured; skipping notification',
-      )
+      throw err
     }
-
-    reply.status(201)
-    return { ok: true, leadId: lead.id }
   })
 }

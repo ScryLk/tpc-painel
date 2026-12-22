@@ -1,26 +1,27 @@
 'use client'
 
+import { formatCrmPhone } from '@/components/crm/phone'
+
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
-import { formatDateTimeBR } from '@tpc/lib/formatters'
 import { Button, Card, cn } from '@tpc/ui'
 
 import { useApi } from '@/lib/api/client'
+import { formatLeadDate, whatsappLink, type LeadDetail } from '@/components/crm/leads'
 import { AdminShell } from '@/components/layout/AdminShell'
-
-import type { LeadDetail } from './page'
 
 interface Props {
   lead: LeadDetail
+  back: string
   user: { firstName: string; initials: string; role: string }
 }
 
 const MIN_REPLY = 10
 const MAX_REPLY = 4000
 
-export const LeadDetailView = ({ lead, user }: Props) => {
+export const LeadDetailView = ({ lead, user, back }: Props) => {
   const router = useRouter()
   const api = useApi()
   const [message, setMessage] = useState('')
@@ -28,11 +29,12 @@ export const LeadDetailView = ({ lead, user }: Props) => {
   const [replyPending, startReply] = useTransition()
   const [archivePending, startArchive] = useTransition()
 
+  const whatsapp = lead.phone && whatsappLink(lead.phone)
   const isNew = lead.status === 'NEW'
   const canSubmit = message.trim().length >= MIN_REPLY && message.length <= MAX_REPLY
 
   const submitReply = () => {
-    if (!canSubmit) return
+    if (!canSubmit || replyPending || archivePending) return
     setError(null)
     startReply(async () => {
       try {
@@ -45,12 +47,12 @@ export const LeadDetailView = ({ lead, user }: Props) => {
   }
 
   const archive = () => {
-    if (!isNew) return
+    if (!isNew || replyPending || archivePending) return
     setError(null)
     startArchive(async () => {
       try {
         await api.post(`/admin/leads/${lead.id}/archive`)
-        router.push('/admin/leads')
+        router.push(back)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Falha ao arquivar.')
       }
@@ -58,11 +60,11 @@ export const LeadDetailView = ({ lead, user }: Props) => {
   }
 
   return (
-    <AdminShell breadcrumbs={['Admin', 'Leads', lead.name]} user={user}>
-      <div className="mx-auto max-w-[920px] px-6 py-6 md:px-8">
+    <AdminShell breadcrumbs={['CRM', 'Atendimentos', lead.name]} user={user}>
+      <div className="mx-auto [overflow-wrap:anywhere] max-w-[920px] px-6 py-6 md:px-8">
         <div className="mb-5">
           <Link
-            href="/admin/leads"
+            href={back}
             className="inline-flex items-center gap-1.5 text-[12px] text-tpc-text-secondary transition hover:text-tpc-text"
           >
             <svg
@@ -78,17 +80,15 @@ export const LeadDetailView = ({ lead, user }: Props) => {
             >
               <path d="M15 18l-6-6 6-6" />
             </svg>
-            Voltar pra lista
+            {back === '/admin/crm' ? 'Voltar ao CRM' : 'Voltar à lista'}
           </Link>
         </div>
 
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h1 className="text-[24px] font-bold tracking-[-0.03em] text-tpc-text">
-              {lead.name}
-            </h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-tpc-text">{lead.name}</h1>
             <p className="mt-0.5 text-[13px] text-tpc-text-secondary">
-              Recebido em {formatDateTimeBR(lead.createdAt)}
+              Recebido em {formatLeadDate(lead.createdAt)}
             </p>
           </div>
           <StatusBadge status={lead.status} />
@@ -106,14 +106,18 @@ export const LeadDetailView = ({ lead, user }: Props) => {
             </DataRow>
             {lead.phone && (
               <DataRow label="Telefone">
-                <a
-                  href={`https://wa.me/${lead.phone.replace(/\D/g, '')}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-tpc-text underline-offset-2 hover:underline"
-                >
-                  {lead.phone}
-                </a>
+                {whatsapp ? (
+                  <a
+                    href={whatsapp}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-tpc-text underline-offset-2 hover:underline"
+                  >
+                    {formatCrmPhone(lead.phone)}
+                  </a>
+                ) : (
+                  formatCrmPhone(lead.phone)
+                )}
               </DataRow>
             )}
             {lead.vehicle && <DataRow label="Veículo">{lead.vehicle}</DataRow>}
@@ -122,7 +126,7 @@ export const LeadDetailView = ({ lead, user }: Props) => {
         </Card>
 
         <Card className="mb-4 p-5">
-          <div className="mb-2 font-mono text-[9px] uppercase tracking-[0.18em] text-tpc-text-tertiary">
+          <div className="mb-2 font-mono text-xs uppercase tracking-wide text-[#aaa]">
             Mensagem do cliente
           </div>
           <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-tpc-text">
@@ -132,7 +136,7 @@ export const LeadDetailView = ({ lead, user }: Props) => {
 
         {isNew ? (
           <Card className="p-5">
-            <div className="mb-3 font-mono text-[9px] uppercase tracking-[0.18em] text-tpc-text-tertiary">
+            <div className="mb-3 font-mono text-xs uppercase tracking-wide text-[#aaa]">
               Sua resposta
             </div>
             <textarea
@@ -141,21 +145,23 @@ export const LeadDetailView = ({ lead, user }: Props) => {
               placeholder="Escreva uma resposta clara e direta. O cliente recebe esse texto formatado num email com a identidade TPC."
               rows={8}
               maxLength={MAX_REPLY}
-              className="w-full resize-y rounded-lg border border-tpc-border bg-tpc-elevated px-3.5 py-3 text-[14px] leading-relaxed text-tpc-text placeholder:text-tpc-text-tertiary focus:border-tpc-red focus:outline-none focus:ring-1 focus:ring-tpc-red"
+              className="w-full resize-y rounded-lg border border-tpc-border bg-tpc-elevated px-3.5 py-3 text-[14px] leading-relaxed text-tpc-text placeholder:text-[#aaa] focus:border-tpc-red focus:outline-none focus:ring-1 focus:ring-tpc-red"
             />
-            <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tracking-[0.04em] text-tpc-text-tertiary">
-              <span>{message.length} / {MAX_REPLY}</span>
+            <div className="mt-1.5 flex items-center justify-between font-mono text-xs tracking-[0.04em] text-[#aaa]">
+              <span>
+                {message.length} / {MAX_REPLY}
+              </span>
               <span>Email vai pro endereço do lead com signature TPC</span>
             </div>
 
             {error && (
-              <div className="mt-3 rounded-lg border border-tpc-red/40 bg-tpc-red/10 px-3 py-2 text-xs text-tpc-red">
+              <div className="mt-3 rounded-lg border border-tpc-red/40 bg-tpc-red/10 px-3 py-2 text-xs text-tpc-accent">
                 {error}
               </div>
             )}
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button onClick={submitReply} disabled={!canSubmit || replyPending}>
+              <Button onClick={submitReply} disabled={!canSubmit || replyPending || archivePending}>
                 {replyPending ? 'Enviando…' : 'Enviar resposta'}
               </Button>
               <button
@@ -171,12 +177,12 @@ export const LeadDetailView = ({ lead, user }: Props) => {
         ) : (
           <Card className="p-5">
             <div className="mb-2 flex items-baseline justify-between">
-              <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-tpc-text-tertiary">
-                {lead.status === 'REPLIED' ? 'Resposta enviada' : 'Arquivado'}
+              <div className="font-mono text-xs uppercase tracking-wide text-[#aaa]">
+                {lead.status === 'REPLIED' ? 'Resposta registrada' : 'Arquivado'}
               </div>
               {lead.repliedAt && (
-                <div className="font-mono text-[10px] text-tpc-text-tertiary">
-                  {formatDateTimeBR(lead.repliedAt)}
+                <div className="font-mono text-xs text-[#aaa]">
+                  {formatLeadDate(lead.repliedAt)}
                   {lead.repliedBy ? ` · por ${lead.repliedBy.name}` : ''}
                 </div>
               )}
@@ -199,21 +205,20 @@ export const LeadDetailView = ({ lead, user }: Props) => {
 
 const StatusBadge = ({ status }: { status: LeadDetail['status'] }) => {
   const config = {
-    NEW: { label: 'Novo', classes: 'border-tpc-red/40 bg-tpc-red/10 text-tpc-red' },
+    NEW: { label: 'Novo', classes: 'border-tpc-red/40 bg-tpc-red/10 text-[#ff8076]' },
     REPLIED: {
       label: 'Respondido',
       classes: 'border-tpc-green/40 bg-tpc-green/10 text-tpc-green',
     },
     ARCHIVED: {
       label: 'Arquivado',
-      classes:
-        'border-tpc-border bg-tpc-elevated text-tpc-text-tertiary',
+      classes: 'border-tpc-border bg-tpc-elevated text-[#aaa]',
     },
   }[status]
   return (
     <span
       className={cn(
-        'rounded-full border px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.16em]',
+        'rounded-full border px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.05em]',
         config.classes,
       )}
     >
@@ -222,18 +227,10 @@ const StatusBadge = ({ status }: { status: LeadDetail['status'] }) => {
   )
 }
 
-const DataRow = ({
-  label,
-  children,
-}: {
-  label: string
-  children: React.ReactNode
-}) => {
+const DataRow = ({ label, children }: { label: string; children: React.ReactNode }) => {
   return (
     <div>
-      <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-tpc-text-tertiary">
-        {label}
-      </div>
+      <div className="font-mono text-xs uppercase tracking-wide text-[#aaa]">{label}</div>
       <div className="mt-1 text-[13.5px] text-tpc-text">{children}</div>
     </div>
   )

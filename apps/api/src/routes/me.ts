@@ -4,18 +4,19 @@ import { z } from 'zod'
 import { updateProfileSchema } from '@tpc/lib/validators'
 
 import { ConflictError, NotFoundError, UnauthorizedError } from '../lib/errors.js'
+import { invalidateAuthUserCache } from '../plugins/auth.js'
 
 export const meRoutes: FastifyPluginAsync = async (app) => {
   app.get('/me', { preHandler: [app.requireAuth] }, async (request) => {
     const user = request.user
     if (!user) throw new UnauthorizedError()
 
-    const [balance, full] = await Promise.all([
-      app.prisma.pointsBalance.findUnique({ where: { userId: user.id } }),
-      app.prisma.user.findUnique({
-        where: { id: user.id },
-        include: { address: true },
+    const [balance, address] = await Promise.all([
+      app.prisma.pointsBalance.findUnique({
+        where: { userId: user.id },
+        select: { available: true, reserved: true },
       }),
+      app.prisma.address.findUnique({ where: { userId: user.id } }),
     ])
 
     return {
@@ -24,19 +25,19 @@ export const meRoutes: FastifyPluginAsync = async (app) => {
       email: user.email,
       name: user.name,
       phone: user.phone,
-      cpfCnpj: full?.cpfCnpj ?? null,
-      avatarUrl: full?.avatarUrl ?? null,
+      cpfCnpj: user.cpfCnpj ?? null,
+      avatarUrl: user.avatarUrl ?? null,
       role: user.role,
-      onboardingDismissedAt: full?.onboardingDismissedAt?.toISOString() ?? null,
-      address: full?.address
+      onboardingDismissedAt: user.onboardingDismissedAt?.toISOString() ?? null,
+      address: address
         ? {
-            cep: full.address.cep,
-            street: full.address.street,
-            number: full.address.number,
-            complement: full.address.complement,
-            neighborhood: full.address.neighborhood,
-            city: full.address.city,
-            state: full.address.state,
+            cep: address.cep,
+            street: address.street,
+            number: address.number,
+            complement: address.complement,
+            neighborhood: address.neighborhood,
+            city: address.city,
+            state: address.state,
           }
         : null,
       balance: {
@@ -94,6 +95,7 @@ export const meRoutes: FastifyPluginAsync = async (app) => {
         }
       }
     })
+    invalidateAuthUserCache(user.id)
 
     // Notif de sistema. Best-effort, não bloqueia o PATCH.
     try {
@@ -128,6 +130,7 @@ export const meRoutes: FastifyPluginAsync = async (app) => {
       where: { id: user.id },
       data: { avatarUrl },
     })
+    invalidateAuthUserCache(user.id)
 
     return { ok: true, avatarUrl }
   })

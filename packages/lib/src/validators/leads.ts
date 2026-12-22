@@ -3,43 +3,42 @@ import { z } from 'zod'
 export const leadStatusSchema = z.enum(['NEW', 'REPLIED', 'ARCHIVED'])
 export type LeadStatus = z.infer<typeof leadStatusSchema>
 
-// POST /leads (público, token-gated). Body que a landing externa envia.
-//
-// Phone/vehicle/year são opcionais porque a landing pode estar usando form
-// curto (só nome + email + mensagem). Year vem como string porque inputs HTML
-// padrão entregam string e não vale a pena coerc no schema (admin lê e pronto).
+// Contrato de captação da landing. Telefone, veículo, ano e mensagem são opcionais.
+const singleLine = (max: number) => z.string().trim().max(max)
+  .regex(/^[^\p{Cc}\p{Cs}]*$/u, 'Remova os caracteres de controle.')
+
+const validPhone = (value: string) => {
+  if (!value) return true
+  if (!/^\+?[\d ().-]+$/.test(value)) return false
+  const digits = value.replace(/\D/g, '')
+  if (/^(\d)\1+$/.test(digits)) return false
+  if (value.startsWith('+') && !digits.startsWith('55')) return /^[1-9]\d{6,14}$/.test(digits)
+  return /^55\d{10,11}$/.test(digits) || (!value.startsWith('+') && /^\d{10,11}$/.test(digits))
+}
+
+const messageText = z.string().trim().max(4000, 'Mensagem muito longa')
+  .regex(/^[^\p{Cs}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$/u, 'Mensagem inválida.')
+
 export const createLeadSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, 'Nome muito curto')
-    .max(120, 'Nome muito longo'),
+  name: singleLine(120).min(2, 'Nome muito curto').regex(/\p{L}/u, 'Informe um nome válido.'),
   email: z
     .string()
     .trim()
     .toLowerCase()
     .max(200, 'Email muito longo')
     .email('Email inválido'),
-  phone: z.string().trim().max(30).optional().or(z.literal('')),
-  vehicle: z.string().trim().max(80).optional().or(z.literal('')),
-  year: z.string().trim().max(10).optional().or(z.literal('')),
-  message: z
-    .string()
-    .trim()
-    .min(5, 'Mensagem muito curta')
-    .max(4000, 'Mensagem muito longa'),
-})
+  phone: singleLine(30).refine(validPhone, 'Informe o telefone com DDD ou prefixo internacional.').optional(),
+  vehicle: singleLine(80).optional(),
+  year: singleLine(4).regex(/^(?:[1-9]\d{3})?$/, 'Informe o ano com quatro dígitos.').optional(),
+  message: messageText.min(5, 'Mensagem muito curta').optional(),
+}).strict()
 
 export type CreateLeadBody = z.infer<typeof createLeadSchema>
 
 // POST /admin/leads/:id/reply
 export const replyToLeadSchema = z.object({
-  message: z
-    .string()
-    .trim()
-    .min(10, 'Resposta muito curta')
-    .max(4000, 'Resposta muito longa'),
-})
+  message: messageText.min(10, 'Resposta muito curta'),
+}).strict()
 
 export type ReplyToLeadBody = z.infer<typeof replyToLeadSchema>
 

@@ -55,6 +55,17 @@ export const normalizePhone = (raw: string): string => {
   return hasPlus ? `+${digits}` : digits
 }
 
+// Só dispara a consulta com o número completo. O DDD 55 também é válido.
+export function crmPhoneKey(raw: string): string {
+  const phone = normalizePhone(raw)
+  if (phone.startsWith('+') && !phone.startsWith('+55')) {
+    return /^\+[1-9]\d{6,14}$/.test(phone) ? phone : ''
+  }
+  const local = phone.replace(/^\+55|^55(?=\d{10,11}$)/, '')
+  if (!/^\d{2}(?:[0-8]\d{7}|\d{9})$/.test(local) || /^(\d)\1+$/.test(local)) return ''
+  return '+55' + local
+}
+
 // Formato BR progressivo. Aceita 10 (fixo) ou 11 (móvel) dígitos com DDD.
 // 13 com prefixo 55. Retorna parcialmente formatado conforme usuário digita.
 //   55 -> "(55) "

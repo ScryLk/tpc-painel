@@ -39,3 +39,15 @@ export const fitsBalance = (cost: number, balance: BalanceLike): boolean =>
   balance.available >= cost
 
 export * from './agendar'
+
+export type {
+  CrmOverview, Metric, OpenStage, OverviewPeriod, TodayVisit, Totals, Worklist, WorkPage,
+} from './crm-overview.js'
+
+export * from './crm-quotes'
+
+export * from './crm-appointments'
+
+export * from "./crm-conversations"
+
+export * from "./crm-views"

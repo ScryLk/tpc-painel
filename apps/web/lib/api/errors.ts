@@ -21,6 +21,8 @@ const FRIENDLY_BY_CODE: Record<string, string> = {
   INTERNAL_ERROR:
     'Algo deu errado do nosso lado. Tenta de novo em alguns segundos.',
 
+  CRM_SLOT_TAKEN: 'Este horário foi ocupado. Escolha uma das alternativas disponíveis.',
+
   // Saldo / reserva
   INSUFFICIENT_BALANCE:
     'Saldo insuficiente pra essa operação. Recarrega pontos primeiro.',

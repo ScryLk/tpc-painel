@@ -11,11 +11,6 @@ const isPublicRoute = createRouteMatcher([
 export default clerkMiddleware(async (auth, req) => {
   const { pathname } = req.nextUrl
 
-  if (pathname === '/') {
-    const { userId } = await auth()
-    return NextResponse.redirect(new URL(userId ? '/dashboard' : '/sign-in', req.url))
-  }
-
   if (!isPublicRoute(req)) {
     const signInUrl = new URL('/sign-in', req.url)
     signInUrl.searchParams.set('redirect_url', req.url)

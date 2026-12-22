@@ -26,7 +26,7 @@ export default function SignInPage() {
             <AuthFormSkeleton />
           </ClerkLoading>
           <ClerkLoaded>
-            <SignIn signUpUrl="/sign-up" appearance={authEmbedAppearance} />
+            <SignIn fallbackRedirectUrl="/" signUpUrl="/sign-up" appearance={authEmbedAppearance} />
           </ClerkLoaded>
         </>
       ) : (

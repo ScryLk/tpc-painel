@@ -7,20 +7,21 @@
 
 @theme {
   /* surfaces (dark) */
-  --color-tpc-bg: #000000;
-  --color-tpc-surface: #0a0a0a;
-  --color-tpc-elevated: #141414;
-  --color-tpc-elevated-2: #1a1a1a;
-  --color-tpc-border: rgba(255, 255, 255, 0.08);
-  --color-tpc-border-strong: rgba(255, 255, 255, 0.15);
+  --color-tpc-bg: #08090b;
+  --color-tpc-surface: #101114;
+  --color-tpc-elevated: #191b1f;
+  --color-tpc-elevated-2: #22242a;
+  --color-tpc-border: rgba(255, 255, 255, 0.11);
+  --color-tpc-border-strong: rgba(255, 255, 255, 0.22);
 
   /* text */
-  --color-tpc-text: #ebebeb;
-  --color-tpc-text-secondary: #888888;
-  --color-tpc-text-tertiary: #555555;
+  --color-tpc-text: #f3f4f6;
+  --color-tpc-text-secondary: #c0c2c9;
+  --color-tpc-text-tertiary: #a5a9b3;
 
   /* brand */
   --color-tpc-red: #e1261c;
+  --color-tpc-accent: #ff998e;
   --color-tpc-red-dark: #a41b14;
 
   /* status */
@@ -106,27 +107,19 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Hide scrollbars for horizontal carousels while keeping them scrollable. */
-.tpc-scroll::-webkit-scrollbar {
-  display: none;
-}
-.tpc-scroll {
-  scrollbar-width: none;
-}
-
 /* Tabular numerics for balances, prices, timers. */
 .tpc-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+  letter-spacing: 0;
 }
 
 /* Small monospace eyebrow labels used on cards (UPPERCASE + wide tracking). */
 .tpc-eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.065em;
   text-transform: uppercase;
   color: var(--color-tpc-text-tertiary);
 }
@@ -152,8 +145,205 @@ body {
 /* Centraliza icone + texto dentro do botao social (Continuar com Google). */
 .cl-socialButtonsBlockButton {
   justify-content: center !important;
-  gap: 0.625rem !important;
+  gap: 0.75rem !important;
 }
 .cl-socialButtonsBlockButton > * {
   flex: 0 0 auto !important;
+}
+
+/* Barras discretas e visíveis nas colunas e no trilho do funil comercial. */
+.tpc-scroll,
+.crm-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #8a7070 #141519;
+}
+.crm-scroll::-webkit-scrollbar,
+.tpc-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.crm-scroll::-webkit-scrollbar-track,
+.tpc-scroll::-webkit-scrollbar-track {
+  background: #141519;
+  border-radius: 8px;
+}
+.crm-scroll::-webkit-scrollbar-thumb,
+.tpc-scroll::-webkit-scrollbar-thumb {
+  background: #8a7070;
+  border-radius: 8px;
+  border: 2px solid #141519;
+}
+.crm-scroll:focus-visible {
+  outline: 2px solid #ff9289;
+  outline-offset: -2px;
+}
+
+/* Funil: a largura útil depende da navegação lateral do painel. */
+.sales-workspace {
+  container: sales / inline-size;
+  min-height: 0;
+}
+.sales-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "search actions actions" "filters filters view";
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.sales-search { grid-area: search; height: 44px; }
+.sales-selected-queue { display: none; }
+.sales-filters > button { flex-shrink: 0; }
+.sales-search input::-webkit-search-cancel-button { display: none; }
+.sales-filters { grid-area: filters; }
+.sales-toolbar > [role="group"] { grid-area: view; justify-self: end; }
+.sales-actions { grid-area: actions; justify-self: end; }
+.sales-toolbar :is(.sales-queue, .sales-bookmark) > button,
+.sales-filters > button,
+.sales-secondary {
+  border-color: var(--color-tpc-border);
+  background-color: var(--color-tpc-surface);
+  transition: background-color 150ms, border-color 150ms;
+}
+.sales-toolbar :is(.sales-queue, .sales-bookmark) > button:is(:hover, [aria-expanded="true"]),
+.sales-filters > button:hover,
+.sales-secondary:hover {
+  background-color: var(--color-tpc-elevated-2);
+  border-color: var(--color-tpc-border-strong);
+}
+.sales-toolbar button[data-highlighted] {
+  color: var(--color-tpc-accent);
+  border-color: var(--color-tpc-red-dark);
+}
+.sales-workspace [data-deal-id] button:focus-visible {
+  outline: 2px solid var(--color-tpc-accent);
+  outline-offset: -2px;
+}
+.sales-workspace > .sales-results { min-height: 244px; }
+
+.sales-list-head { display: none; }
+.sales-row { display: grid; padding-inline: 12px; }
+.sales-row-actions { padding-bottom: 8px; }
+.sales-fields {
+  display: grid;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 12px;
+}
+.sales-fields > * { min-width: 0; }
+.sales-detail:empty { display: none; }
+@container sales (min-width: 35rem) {
+  .sales-row, .sales-list-head {
+    grid-template-columns: minmax(0, 1fr) 13.5rem;
+    align-items: center;
+    gap: 16px;
+    padding: 0 12px;
+  }
+  .sales-row-actions { justify-content: center; padding-bottom: 0; }
+  .sales-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container sales (min-width: 60rem) {
+  .sales-toolbar {
+    display: flex;
+  }
+  .sales-search { flex: 0 1 300px; min-width: 164px; }
+  .sales-filters { margin-right: auto; flex: 0 0 auto; }
+  .sales-views { max-width: clamp(132px, 100cqi - 880px, 220px); }
+  .sales-list-head { display: grid; }
+  .sales-fields { grid-template-columns: 1.1fr 1.1fr 1fr 1fr 1.2fr; }
+  .sales-detail:empty { display: block; color: var(--color-tpc-text-tertiary); }
+  .sales-detail:empty::before { content: '–'; }
+}
+@container sales (max-width: 21rem) {
+  .sales-queue .crm-compact-label { display: inline; }
+  .sales-queue .truncate { display: none; }
+}
+@container sales (min-width: 60rem) and (max-width: 64rem) {
+  .sales-actions:has([title="Equipe"]) .sales-create-label { display: none; }
+}
+@container sales (max-width: 34.99rem) {
+  .sales-selected-queue { display: inline; }
+  .sales-fields {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: start;
+    gap: 10px;
+    padding-bottom: 4px;
+  }
+  .sales-stage { grid-column: 2; grid-row: 1; }
+  .sales-quote { grid-column: 1 / -1; }
+  .sales-create-label, .sales-bookmark > button .truncate,
+  .sales-bookmark > button > span:last-child { display: none; }
+  .sales-bookmark .crm-compact-icon { display: inline-flex; }
+  .sales-create, .sales-bookmark > button, .sales-filters > button {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .sales-filters > button { position: relative; }
+  .sales-filters > button > span:last-child:not(.sales-filter-label) {
+    position: absolute;
+    top: -5px;
+    right: -4px;
+  }
+  .sales-filter-label { position: absolute; clip-path: inset(50%); }
+  .sales-queue > button { padding-inline: 8px; }
+}
+@media (max-height: 620px) {
+  .sales-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background: var(--color-tpc-bg);
+  }
+  .sales-workspace .sales-results { scroll-margin-top: 104px; }
+}
+
+@layer base {
+  :where(button, a[href], input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-tpc-accent);
+    outline-offset: 2px;
+  }
+  :where(button, a[href], summary) {
+    touch-action: manipulation;
+  }
+  :where(button:enabled, summary) { cursor: pointer; }
+}
+
+.tpc-panel :where(button:not(.sr-only), nav a, a.inline-flex, [role="tab"]) {
+  min-height: 44px;
+}
+.tpc-panel :where(button[aria-label]:not(.sr-only), nav a) { min-width: 44px; }
+.tpc-panel :where(button, a, [role="button"]):focus-visible {
+  outline: 2px solid var(--color-tpc-accent);
+  outline-offset: -2px;
+}
+.tpc-panel :where(input, textarea):not(.sr-only):focus-visible {
+  outline: 2px solid var(--color-tpc-accent);
+  outline-offset: -2px;
+}
+.tpc-panel :where(button:disabled) { cursor: not-allowed; }
+.tpc-panel :where(h1,h2,h3) { overflow-wrap: anywhere; }
+.tpc-panel :where([role="alert"]) { overflow-wrap: anywhere; }
+.tpc-panel .transition {
+  transition-property: color, background-color, border-color, opacity;
+  transition-duration: 150ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.tpc-panel :where(button, a).bg-tpc-red { color: white; }
+.tpc-panel :where(button, a).bg-tpc-red:active { background-color: #951d15; }
+
+
+.tpc-panel :where(input, textarea) {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 767px) {
+  .tpc-panel input:not([type="checkbox"], [type="radio"], [aria-hidden]), .tpc-panel textarea { font-size: 1rem; }
 }

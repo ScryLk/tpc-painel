@@ -62,7 +62,7 @@ import {
 
 // Registry de templates. Cada entry mapeia kind → render fn.
 // Adicionar template novo = 1 entry aqui + 1 case no payload union abaixo.
-type EmailPayload =
+export type EmailPayload =
   | { kind: 'orderCreated'; to: string; props: OrderCreatedProps }
   | { kind: 'fileDelivered'; to: string; props: FileDeliveredProps }
   | { kind: 'paymentApproved'; to: string; props: PaymentApprovedProps }
@@ -263,8 +263,8 @@ defineJob<{ payload: EmailPayload }>({
 // API pública usada pelos endpoints: enfileira e responde 200 imediato.
 // Erros de send são retried pelo BullMQ (3x backoff exp); se falhar 3x,
 // fica na dead-letter queue (removeOnFail age 7d).
-export const queueEmail = async (payload: EmailPayload): Promise<void> => {
-  await enqueue(SEND_EMAIL_JOB, { payload })
+export const queueEmail = async (payload: EmailPayload, jobId?: string): Promise<void> => {
+  await enqueue(SEND_EMAIL_JOB, { payload }, jobId ? { jobId } : undefined)
 }
 
 // Helper pra montar URLs absolutas usadas dentro dos templates (botões

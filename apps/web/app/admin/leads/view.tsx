@@ -1,52 +1,51 @@
 'use client'
 
-import Link from 'next/link'
+import { formatCrmPhone } from '@/components/crm/phone'
 
-import { formatDateTimeBR } from '@tpc/lib/formatters'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+
 import { Card, cn } from '@tpc/ui'
 
+import {
+  leadsPath,
+  stages,
+  type Status,
+  formatLeadDate,
+  type LeadListItem,
+  type LeadsResponse,
+} from '@/components/crm/leads'
 import { AdminShell } from '@/components/layout/AdminShell'
-
-import type { LeadListItem } from './page'
-
-type Status = 'NEW' | 'REPLIED' | 'ARCHIVED'
 
 interface Props {
   currentStatus: Status
-  items: LeadListItem[]
-  counts: { NEW: number; REPLIED: number; ARCHIVED: number }
+  page: LeadsResponse | null
+  cursor?: string
   user: { firstName: string; initials: string; role: string }
 }
 
-const TABS: Array<{ id: Status; label: string }> = [
-  { id: 'NEW', label: 'Novos' },
-  { id: 'REPLIED', label: 'Respondidos' },
-  { id: 'ARCHIVED', label: 'Arquivados' },
-]
-
-export const LeadsListView = ({ currentStatus, items, counts, user }: Props) => {
+export const LeadsListView = ({ currentStatus, page, cursor, user }: Props) => {
+  const router = useRouter()
   return (
-    <AdminShell breadcrumbs={['Admin', 'Leads']} user={user}>
-      <div className="mx-auto max-w-[1100px] px-6 py-6 md:px-8">
+    <AdminShell breadcrumbs={['CRM', 'Atendimentos']} user={user}>
+      <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-8">
         <div className="mb-5">
-          <h1 className="text-[24px] font-bold tracking-[-0.03em] text-tpc-text">
-            Leads da landing
-          </h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-tpc-text">Atendimentos</h1>
           <p className="mt-1 text-[13px] text-tpc-text-secondary">
-            Solicitações de contato vindas de tpcperformance.com.br
+            Solicitações recebidas pelo site da TPC.
           </p>
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-1.5 border-b border-tpc-border">
-          {TABS.map((tab) => {
+          {stages.map((tab) => {
             const active = tab.id === currentStatus
-            const count = counts[tab.id]
+            const count = page?.counts[tab.id] ?? '—'
             return (
               <Link
                 key={tab.id}
-                href={`/admin/leads?status=${tab.id}`}
+                href={leadsPath(tab.id)}
                 className={cn(
-                  'flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-[13px] font-medium transition',
+                  'flex min-h-11 items-center gap-2 border-b-2 px-3 py-2.5 text-[13px] font-medium transition',
                   active
                     ? 'border-tpc-red text-tpc-text'
                     : 'border-transparent text-tpc-text-secondary hover:text-tpc-text',
@@ -55,10 +54,8 @@ export const LeadsListView = ({ currentStatus, items, counts, user }: Props) => 
                 {tab.label}
                 <span
                   className={cn(
-                    'rounded-full px-2 py-[2px] font-mono text-[10px] font-semibold',
-                    active
-                      ? 'bg-tpc-red/15 text-tpc-red'
-                      : 'bg-tpc-elevated text-tpc-text-tertiary',
+                    'rounded-full px-2 py-[2px] font-mono text-xs font-semibold',
+                    active ? 'bg-tpc-red/15 text-[#ff8076]' : 'bg-tpc-elevated text-[#aaa]',
                   )}
                 >
                   {count}
@@ -68,33 +65,51 @@ export const LeadsListView = ({ currentStatus, items, counts, user }: Props) => 
           })}
         </div>
 
-        {items.length === 0 ? (
+        {!page ? (
+          <div role="alert" className="py-6 text-sm">
+            Não foi possível carregar os atendimentos.
+            <button className="ml-3 underline" onClick={() => router.refresh()}>
+              Tentar novamente
+            </button>
+          </div>
+        ) : page.items.length === 0 ? (
           <Card className="p-10 text-center">
             <p className="text-sm text-tpc-text-secondary">
-              {currentStatus === 'NEW'
-                ? 'Nenhum lead novo agora. Tudo respondido.'
-                : currentStatus === 'REPLIED'
-                  ? 'Nenhum lead respondido ainda.'
-                  : 'Nenhum lead arquivado.'}
+              {cursor
+                ? 'Fim da lista.'
+                : currentStatus === 'NEW'
+                  ? 'Nenhum lead novo.'
+                  : currentStatus === 'REPLIED'
+                    ? 'Nenhum lead respondido ainda.'
+                    : 'Nenhum lead arquivado.'}
             </p>
           </Card>
         ) : (
           <div className="flex flex-col gap-2">
-            {items.map((lead) => (
-              <LeadRow key={lead.id} lead={lead} />
+            {page.items.map((lead) => (
+              <LeadRow key={lead.id} lead={lead} cursor={cursor} />
             ))}
           </div>
         )}
+        <div className="mt-4 flex flex-wrap gap-5 text-sm underline underline-offset-4">
+          {cursor && <Link href={leadsPath(currentStatus)}>Voltar ao início</Link>}
+          {page?.nextCursor && (
+            <Link href={leadsPath(currentStatus, page.nextCursor)}>Próxima página</Link>
+          )}
+        </div>
       </div>
     </AdminShell>
   )
 }
 
-const LeadRow = ({ lead }: { lead: LeadListItem }) => {
+const LeadRow = ({ lead, cursor }: { lead: LeadListItem; cursor?: string }) => {
   return (
     <Link
-      href={`/admin/leads/${lead.id}`}
-      className="block rounded-xl border border-tpc-border bg-tpc-surface p-4 transition hover:border-tpc-border-strong hover:bg-tpc-elevated"
+      href={{
+        pathname: '/admin/leads/' + lead.id,
+        query: { status: lead.status, ...(cursor ? { cursor } : {}) },
+      }}
+      className="block [overflow-wrap:anywhere] rounded-xl border border-tpc-border bg-tpc-surface p-4 transition hover:border-tpc-border-strong hover:bg-tpc-elevated"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0 flex-1">
@@ -105,13 +120,13 @@ const LeadRow = ({ lead }: { lead: LeadListItem }) => {
             <span className="text-[12px] text-tpc-text-secondary">{lead.email}</span>
           </div>
           {(lead.vehicle || lead.phone) && (
-            <div className="mt-1 font-mono text-[10.5px] tracking-[0.04em] text-tpc-text-tertiary">
-              {[lead.vehicle, lead.year, lead.phone].filter(Boolean).join(' · ')}
+            <div className="mt-1 font-mono text-xs tracking-[0.04em] text-[#aaa]">
+              {[lead.vehicle, lead.year, formatCrmPhone(lead.phone)].filter(Boolean).join(' · ')}
             </div>
           )}
         </div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-tpc-text-tertiary">
-          {formatDateTimeBR(lead.createdAt)}
+        <div className="font-mono text-xs uppercase tracking-wide text-[#aaa]">
+          {formatLeadDate(lead.createdAt)}
         </div>
       </div>
       <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-tpc-text-secondary">

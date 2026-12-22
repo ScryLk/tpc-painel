@@ -2,6 +2,9 @@ import { z } from 'zod'
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  API_TRUSTED_PROXIES: z.string().default('').transform((raw) =>
+    raw.split(',').map((ip) => ip.trim()).filter(Boolean),
+  ).pipe(z.array(z.string().ip())),
   API_HOST: z.string().default('0.0.0.0'),
   API_PORT: z.coerce.number().int().positive().default(3001),
   // PORT (env padrão de Render/Heroku/Fly) tem prioridade sobre API_PORT
@@ -34,8 +37,7 @@ const envSchema = z.object({
   // config, RESEND_API_KEY ausente faz dry-run (loga sem enviar).
   ADMIN_EMAIL: z.string().email().optional(),
   // Token compartilhado que a landing externa envia no header X-Lead-Token
-  // ao POST /leads. Falhar sem token = 401. Sem rate limit no app, então
-  // o token é a primeira barreira contra abuso público.
+  // ao POST /leads. Falhar sem token = 401. A rota também tem cota por origem.
   LEADS_INGEST_TOKEN: z.string().min(16).optional(),
   // URL absoluta usada nos templates pra montar links (botões pro app).
   NEXT_PUBLIC_SITE_URL: z.string().url().default('http://localhost:3000'),

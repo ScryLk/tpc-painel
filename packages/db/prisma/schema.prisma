@@ -137,6 +137,14 @@ model User {
   consent         Consent?
   notifications   Notification[]
   leadReplies     Lead[]
+  crmOwned        CrmDeal[] @relation("Commercial")
+  crmAssigned     CrmDeal[] @relation("NextAction")
+  crmQuotes       CrmQuote[] @relation("QuoteAuthor")
+  crmDecisions    CrmQuote[] @relation("QuoteDecision")
+  crmEvents       CrmEvent[]
+  crmVisits       CrmAppointment[]
+  crmMessages     CrmMessage[]
+  crmSavedViews   CrmSavedView[]
   marketingCampaigns MarketingCampaign[]
   marketingDeliveries MarketingCampaignDelivery[]
 
@@ -144,25 +152,40 @@ model User {
 }
 
 model Car {
-  id        String    @id @default(uuid())
-  userId    String
-  brand     String
-  model     String
-  year      Int
-  motorType String
-  plate     String
-  color     String?
-  isActive  Boolean   @default(true)
-  mapState  MapState  @default(STOCK)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
+  id               String    @id @default(uuid())
+  userId           String
+  brand            String
+  model            String
+  year             Int
+  motorType        String
+  plate            String
+  color            String?
+  nickname         String?
+  trim             String?
+  mileage          Int?
+  mileageUpdatedAt DateTime?
+  notes            String?
+  isActive         Boolean   @default(true)
+  mapState         MapState  @default(STOCK)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
 
-  user         User          @relation(fields: [userId], references: [id])
-  solicitacoes Solicitacao[]
-  remapOrders  RemapOrder[]
+  user               User                   @relation(fields: [userId], references: [id])
+  solicitacoes       Solicitacao[]
+  remapOrders        RemapOrder[]
+  technicalProfile   CarTechnicalProfile?
+  photos             CarPhoto[]
+  documents          CarDocument[]
+  modifications      CarModification[]
+  goals              CarGoals?
+  healthAssessments  CarHealthAssessment[]
+  maintenances       CarMaintenance[]
+  performanceRecords CarPerformanceRecord[]
+  auditEvents        CarAuditEvent[]
 
   @@unique([userId, plate])
+  @@index([plate])
   @@index([userId, isActive])
 }
 
@@ -244,6 +267,8 @@ model Purchase {
   pointsCredited  Int
   status          PurchaseStatus  @default(PENDING)
   cpfCnpj         String?
+  idempotencyKey  String?
+  requestHash     String?
   // Dados do checkout MP cacheados pra renderizar a tela sem nova chamada.
   qrCode          String?
   qrCodeBase64    String?
@@ -260,6 +285,7 @@ model Purchase {
   package      Package       @relation(fields: [packageId], references: [id])
   transactions Transaction[]
 
+  @@unique([userId, idempotencyKey])
   @@index([userId, createdAt(sort: Desc)])
   @@index([status])
 }
@@ -376,6 +402,7 @@ model Solicitacao {
   @@index([userId, status])
   @@index([scheduledDate])
   @@index([status, scheduledDate])
+  @@index([carId, createdAt(sort: Desc)])
 }
 
 // ============================================================================
@@ -419,6 +446,7 @@ model RemapOrder {
 
   @@index([userId, status])
   @@index([status])
+  @@index([carId, createdAt(sort: Desc)])
 }
 
 model RemapFile {
@@ -559,6 +587,7 @@ enum NotificationKind {
 // Cada lead permite 1 resposta no V1 (conversa continua no WhatsApp/email).
 
 model Lead {
+  opportunity CrmDeal?
   id              String     @id @default(uuid())
   name            String
   email           String
@@ -587,6 +616,7 @@ model Lead {
 
   @@index([status, createdAt(sort: Desc)])
   @@index([email])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
 }
 
 enum LeadStatus {
@@ -657,4 +687,662 @@ enum DeliveryStatus {
   CLICKED    // webhook email.clicked (Fase 2)
   BOUNCED    // webhook email.bounced (Fase 2)
   FAILED     // erro no envio (rate-limit, validation, etc)
+}
+
+// ============================================================================
+// Garagem — Ficha Digital do Veículo
+// ============================================================================
+
+enum RecordOrigin {
+  CUSTOMER
+  TPC_STAFF
+}
+
+enum ValidationStatus {
+  CUSTOMER_DECLARED
+  PENDING_REVIEW
+  VALIDATED_BY_TPC
+  NEEDS_REVISION
+}
+
+enum PhotoCategory {
+  MAIN
+  FRONT
+  REAR
+  SIDE
+  ENGINE
+  INTERIOR
+  BEFORE_TUNE
+  AFTER_TUNE
+  OTHER
+}
+
+enum DocumentCategory {
+  VEHICLE_DOC
+  PART_INVOICE
+  MAINTENANCE_RECEIPT
+  TECHNICAL_REPORT
+  DYNO_REPORT
+  CERTIFICATE
+  WARRANTY_TERM
+  DIAGNOSTIC_REPORT
+  SERVICE_ORDER
+  OTHER
+}
+
+enum ModificationCategory {
+  INTAKE
+  EXHAUST
+  FORCED_INDUCTION
+  FUEL_SYSTEM
+  IGNITION
+  DRIVETRAIN_CHASSIS
+}
+
+enum ModificationStatus {
+  STOCK
+  PLANNED
+  INSTALLED
+  REMOVED
+  UNKNOWN
+}
+
+enum MaintenanceType {
+  OIL_CHANGE
+  FILTERS
+  SPARK_PLUGS
+  COILS
+  TIMING_BELT
+  COOLING
+  BRAKES
+  TRANSMISSION
+  INJECTION
+  GENERAL_INSPECTION
+  DIAGNOSTIC
+  OTHER
+}
+
+enum HealthAnswer {
+  YES
+  NO
+  UNKNOWN
+  NOT_APPLICABLE
+}
+
+enum PerformanceSource {
+  CUSTOMER_DECLARED
+  FACTORY_SPEC
+  ESTIMATE
+  MEASURED
+  TPC_OFFICIAL
+}
+
+enum PowerUnit {
+  CV
+  WHP
+  HP
+}
+
+enum TorqueUnit {
+  KGFM
+  NM
+}
+
+enum MeasurementMethod {
+  CHASSIS_DYNO
+  HUB_DYNO
+  ROAD_LOG
+  MANUFACTURER
+  ESTIMATE
+  OTHER
+}
+
+// Ficha técnica complementar 1:1 com Car. Não sobrescreve Car.motorType.
+model CarTechnicalProfile {
+  id               String           @id @default(uuid())
+  carId            String           @unique
+  // Motor
+  engineVersion    String?
+  engineCode       String?
+  displacement     String?
+  cylinders        Int?
+  fuelType         String?
+  aspiration       String?
+  stockPowerHp     Int?
+  stockTorqueKgfm  Float?
+  engineNotes      String?
+  // Transmissão
+  transmissionType String?
+  transmissionCode String?
+  gears            Int?
+  drivetrain       String?
+  // Configuração eletrônica
+  ecuModel         String?
+  tcuModel         String?
+  hardwareId       String?
+  softwareId       String?
+  remapHistory     String?
+  readingHardware  String?
+  readMode         String?
+  electronicsNotes String?
+  // Identificação complementar
+  vin              String?
+  manufactureYear  Int?
+  modelYear        Int?
+  // Validação TPC
+  validationStatus ValidationStatus @default(CUSTOMER_DECLARED)
+  validatedById    String?
+  validatedAt      DateTime?
+  validationNotes  String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+}
+
+model CarPhoto {
+  id              String        @id @default(uuid())
+  carId           String
+  category        PhotoCategory @default(OTHER)
+  caption         String?
+  isCover         Boolean       @default(false)
+  sortOrder       Int           @default(0)
+  storageKey      String
+  thumbStorageKey String?
+  mimeType        String
+  sizeBytes       Int
+  width           Int?
+  height          Int?
+  sha256          String
+  uploadedById    String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([carId, deletedAt, sortOrder])
+  @@index([carId, isCover])
+}
+
+model CarDocument {
+  id               String           @id @default(uuid())
+  carId            String
+  title            String
+  category         DocumentCategory @default(OTHER)
+  description      String?
+  originalName     String
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  storageKey       String
+  issuedAt         DateTime?
+  expiresAt        DateTime?
+  origin           RecordOrigin     @default(CUSTOMER)
+  validationStatus ValidationStatus @default(CUSTOMER_DECLARED)
+  uploadedById     String
+  modificationId   String?
+  maintenanceId    String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  deletedAt        DateTime?
+
+  car                Car                    @relation(fields: [carId], references: [id], onDelete: Cascade)
+  modification       CarModification?       @relation(fields: [modificationId], references: [id], onDelete: SetNull)
+  maintenance        CarMaintenance?        @relation(fields: [maintenanceId], references: [id], onDelete: SetNull)
+  performanceRecords CarPerformanceRecord[]
+
+  @@index([carId, deletedAt, createdAt(sort: Desc)])
+  @@index([carId, category])
+}
+
+model CarModification {
+  id               String               @id @default(uuid())
+  carId            String
+  category         ModificationCategory
+  component        String
+  brand            String?
+  model            String?
+  description      String?
+  status           ModificationStatus   @default(INSTALLED)
+  installedAt      DateTime?
+  removedAt        DateTime?
+  installedMileage Int?
+  installer        String?
+  notes            String?
+  origin           RecordOrigin         @default(CUSTOMER)
+  validationStatus ValidationStatus     @default(CUSTOMER_DECLARED)
+  validatedById    String?
+  validatedAt      DateTime?
+  validationNotes  String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  deletedAt        DateTime?
+
+  car       Car           @relation(fields: [carId], references: [id], onDelete: Cascade)
+  documents CarDocument[]
+
+  @@index([carId, deletedAt, category])
+}
+
+model CarGoals {
+  id                 String   @id @default(uuid())
+  carId              String   @unique
+  objectives         String[]
+  predominantUsage   String?
+  targetHp           Int?
+  targetTorqueKgfm   Float?
+  budgetRange        String?
+  targetStage        String?
+  timeline           String?
+  projectDescription String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+}
+
+model CarHealthAssessment {
+  id                    String       @id @default(uuid())
+  carId                 String
+  assessedAt            DateTime     @default(now())
+  origin                RecordOrigin @default(CUSTOMER)
+  assessedById          String?
+  warningLights         HealthAnswer @default(UNKNOWN)
+  misfireOrStumble      HealthAnswer @default(UNKNOWN)
+  powerLoss             HealthAnswer @default(UNKNOWN)
+  abnormalSmoke         HealthAnswer @default(UNKNOWN)
+  fluidLeaks            HealthAnswer @default(UNKNOWN)
+  overheating           HealthAnswer @default(UNKNOWN)
+  fuelConsumptionIssue  HealthAnswer @default(UNKNOWN)
+  recentDiagnosticCodes HealthAnswer @default(UNKNOWN)
+  maintenanceUpToDate   HealthAnswer @default(UNKNOWN)
+  knownMechanicalIssue  HealthAnswer @default(UNKNOWN)
+  notes                 String?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([carId, assessedAt(sort: Desc)])
+}
+
+model CarMaintenance {
+  id             String          @id @default(uuid())
+  carId          String
+  type           MaintenanceType
+  performedAt    DateTime
+  mileage        Int?
+  description    String
+  workshop       String?
+  costCents      Int?
+  nextDueDate    DateTime?
+  nextDueMileage Int?
+  notes          String?
+  origin         RecordOrigin    @default(CUSTOMER)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  deletedAt      DateTime?
+
+  car       Car           @relation(fields: [carId], references: [id], onDelete: Cascade)
+  documents CarDocument[]
+
+  @@index([carId, deletedAt, performedAt(sort: Desc)])
+}
+
+model CarPerformanceRecord {
+  id                 String            @id @default(uuid())
+  carId              String
+  measuredAt         DateTime
+  label              String?
+  powerValue         Float
+  powerUnit          PowerUnit         @default(CV)
+  torqueValue        Float?
+  torqueUnit         TorqueUnit        @default(KGFM)
+  method             MeasurementMethod @default(CHASSIS_DYNO)
+  fuel               String?
+  configSummary      String?
+  stageAtMeasurement String?
+  measuredBy         String?
+  notes              String?
+  source             PerformanceSource @default(CUSTOMER_DECLARED)
+  validationStatus   ValidationStatus  @default(CUSTOMER_DECLARED)
+  validatedById      String?
+  validatedAt        DateTime?
+  documentId         String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  deletedAt          DateTime?
+
+  car      Car          @relation(fields: [carId], references: [id], onDelete: Cascade)
+  document CarDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([carId, deletedAt, measuredAt(sort: Desc)])
+}
+
+model CarAuditEvent {
+  id          String       @id @default(uuid())
+  carId       String
+  actorUserId String?
+  origin      RecordOrigin @default(CUSTOMER)
+  category    String
+  eventType   String
+  title       String
+  description String?
+  metadata    Json?
+  createdAt   DateTime     @default(now())
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([carId, createdAt(sort: Desc)])
+}
+
+
+model EmailOutbox {
+  id        String   @id
+  userId    String?
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// CRM comercial. Não movimenta a carteira de pontos.
+enum CrmStage {
+  QUALIFY
+  EVALUATE
+  QUOTE
+  SENT
+  NEGOTIATE
+  WON
+  LOST
+}
+
+enum CrmApproval {
+  STANDARD
+  PENDING
+  DIRECT
+  REPORTED
+  REJECTED
+}
+
+enum CrmDelivery {
+  QUEUED
+  SENDING
+  ACCEPTED
+  FAILED
+  UNKNOWN
+}
+
+enum CrmModality {
+  WORKSHOP
+  FILE
+}
+
+enum CrmFileStatus {
+  WAITING_FILE
+  RECEIVED
+  ANALYSIS
+  DELIVERED
+}
+
+enum CrmReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model CrmDeal {
+  id        String    @id @default(uuid())
+  number    Int       @unique @default(autoincrement())
+  leadId    String?   @unique
+  client    String
+  vehicle   String
+  brand     String?
+  model     String?
+  year      Int?
+  plate     String?
+  email     String?
+  phone     String?
+  service   String
+  notes     String
+  stage     CrmStage  @default(QUALIFY)
+  modality  CrmModality @default(WORKSHOP)
+  fileStatus CrmFileStatus?
+  bookingInterest Boolean @default(true)
+  ownerId   String
+  assigneeId String?
+  version   Int       @default(1)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  lead      Lead?     @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  owner     User      @relation("Commercial", fields: [ownerId], references: [id])
+  assignee  User?     @relation("NextAction", fields: [assigneeId], references: [id], onDelete: Restrict)
+  quotes    CrmQuote[]
+  events    CrmEvent[]
+  appointment CrmAppointment?
+  conversation CrmConversation?
+  tasks     CrmTask[]
+
+  @@index([stage, createdAt, id])
+  @@index([createdAt, id])
+  @@index([assigneeId, stage])
+  @@index([modality, stage])
+  @@index([plate])
+}
+
+enum CrmMessageKind {
+  INBOUND
+  HUMAN
+  AUTOMATIC
+  NOTE
+  SYSTEM
+}
+
+enum CrmMessageChannel {
+  WHATSAPP
+  EMAIL
+  PHONE
+  LANDING
+  OTHER
+  INTERNAL
+}
+
+model CrmConversation {
+  dealId   String   @id
+  version  Int      @default(0)
+  closedAt DateTime?
+  updatedAt DateTime @updatedAt
+  deal     CrmDeal  @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  messages CrmMessage[]
+}
+
+model CrmMessage {
+  id           String @id @default(uuid())
+  number       Int @unique @default(autoincrement())
+  dealId       String
+  kind         CrmMessageKind
+  channel      CrmMessageChannel
+  body         String
+  expectsReply Boolean @default(false)
+  actorId      String?
+  createdAt    DateTime @default(now())
+  conversation CrmConversation @relation(fields: [dealId], references: [dealId], onDelete: Cascade)
+  actor        User? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([dealId, createdAt, number])
+  @@index([dealId, kind, createdAt, number])
+}
+
+model CrmSavedView {
+  id        String @id @default(uuid())
+  userId    String
+  name      String
+  criteria  Json
+  mode      String
+  active    Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId, active])
+}
+
+enum CrmTaskStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+model CrmTask {
+  id             String        @id @default(uuid())
+  dealId         String
+  title          String
+  dueAt          DateTime
+  originalDueAt  DateTime
+  status         CrmTaskStatus @default(OPEN)
+  revision       Int           @default(1)
+  reminderReadAt DateTime?
+  result         String?
+  closedAt       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deal           CrmDeal       @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([dealId, status])
+  @@index([status, dueAt])
+}
+
+enum CrmQuoteState {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+  SUPERSEDED
+  REVIEW
+}
+
+enum CrmLossReason {
+  PRICE
+  DEADLINE
+  NO_SLOT
+  COMPETITOR
+  WITHDRAWAL
+  OTHER
+  LEGACY
+}
+
+model CrmQuote {
+  id            String      @id @default(uuid())
+  dealId        String
+  revision      Int
+  scope         String
+  priceCents    Int
+  discountCents Int
+  special       Boolean
+  approval      CrmApproval
+  state         CrmQuoteState @default(DRAFT)
+  validUntil    String?
+  sentAt        DateTime?
+  acceptedAt    DateTime?
+  declinedAt    DateTime?
+  declineReason String?
+  supersededAt  DateTime?
+  decisionById  String?
+  decidedAt     DateTime?
+  justification String?
+  authorId      String
+  createdAt     DateTime    @default(now())
+  deal          CrmDeal     @relation(fields: [dealId], references: [id])
+  author        User        @relation("QuoteAuthor", fields: [authorId], references: [id])
+  decisionBy    User?       @relation("QuoteDecision", fields: [decisionById], references: [id])
+  alert         CrmAlert?
+  appointments  CrmAppointment[]
+
+  @@unique([dealId, revision])
+  @@index([revision, createdAt])
+}
+
+model CrmAlert {
+  quoteId     String      @id
+  quote       CrmQuote    @relation(fields: [quoteId], references: [id])
+  state       CrmDelivery @default(QUEUED)
+  attempts    Int         @default(0)
+  nextAttempt DateTime    @default(now())
+  providerId  String?
+  updatedAt   DateTime    @updatedAt
+
+  @@index([state, nextAttempt])
+}
+
+model CrmEvent {
+  id        String   @id @default(uuid())
+  dealId    String
+  version   Int
+  actorId   String
+  action    String
+  detail    String
+  lossReason CrmLossReason?
+  lossDetail String?
+  previousStage CrmStage?
+  createdAt DateTime @default(now())
+  actor     User     @relation(fields: [actorId], references: [id])
+  deal      CrmDeal  @relation(fields: [dealId], references: [id])
+
+  @@unique([dealId, version])
+  @@index([action, createdAt])
+}
+
+model CrmAppointment {
+  dealId         String    @id
+  quoteId        String?
+  status         CrmReservationStatus @default(CONFIRMED)
+  durationMinutes Int?
+  cancelledAt    DateTime?
+  cancelReason   String?
+  technicianId   String?
+  day            String
+  time           String?
+  priorityReason String?
+  arrivedAt      DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  completionTags String[]  @default([])
+  completionNote String?
+  deal           CrmDeal   @relation(fields: [dealId], references: [id])
+  technician     User?     @relation(fields: [technicianId], references: [id])
+  quote          CrmQuote? @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+
+  @@index([day, arrivedAt])
+  @@index([day, status])
+  @@index([quoteId])
+}
+
+model CrmDay {
+  day       String @id
+  priority  Boolean
+  changedBy String
+  updatedAt DateTime @updatedAt
+}
+
+model CrmAgendaMarker {
+  id        String   @id @default(uuid())
+  day       String
+  title     String
+  color     String   @default("red")
+  note      String?
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@index([day, createdAt])
+}
+
+// Cada alteração gera um novo registro. A última configuração é a vigente.
+model CrmTeam {
+  revision     Int      @id @default(autoincrement())
+  thomasId     String?
+  secretaryIds String[]
+  changedBy    String
+  createdAt    DateTime @default(now())
 }

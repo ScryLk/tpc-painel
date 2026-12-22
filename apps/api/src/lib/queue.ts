@@ -34,11 +34,16 @@ let queueInstance: Queue | null = null
 const getQueue = (): Queue => {
   if (!queueInstance) {
     queueInstance = new Queue(NOTIFICATIONS_QUEUE, {
-      connection,
+      connection: { ...connection, maxRetriesPerRequest: 1, commandTimeout: 1500 },
       defaultJobOptions,
     })
+    queueInstance.on('error', () => {})
   }
   return queueInstance
+}
+
+export const pingQueue = async (): Promise<void> => {
+  await (await getQueue().client).get('tpc:readiness')
 }
 
 // Enfileira um job. Tests mockam essa função via vi.mock no módulo inteiro.
